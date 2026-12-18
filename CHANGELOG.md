@@ -5,6 +5,16 @@ All notable changes are documented here. This project follows
 
 ## [Unreleased]
 
+### Fixed
+- **pi extension: a locked Vaultwarden no longer starts `bw` every 5 seconds for as long as pi is open**
+  (#30). Without a stored master password the extension retried at a fixed 5 s, because the backoff
+  was never reached, and each retry ran `bw status` and `bw list items` (plus one `bw get item` and a
+  second `bw status` when names were wired). Now a retry is one `bw status`, the wait doubles from 5 s
+  up to 5 minutes, and nothing is listed or fetched while there is no session. `keyshroud unlock` in a
+  terminal is still noticed within 5 s: the extension reads the session file, which starts no `bw`.
+- **pi starts without waiting for `bw` when no name is wired**: the first refresh then runs in the
+  background (about 0.7 s saved per start); the vault's values are masked before the first tool starts.
+
 ## [0.15.0] - 2026-11-21
 
 ### Added

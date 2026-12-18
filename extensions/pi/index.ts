@@ -51,13 +51,23 @@ function mappedError(error: unknown): string { return error instanceof Error ? e
 
 let refreshPromise: Promise<void> | null = null;
 let refreshTimer: { unref(): void } | null = null;
+// A vault that could not be opened is tried again after this long, then twice as long each time,
+// up to RETRY_MAX_MS: each try on bw starts a bw process.
+const RETRY_FIRST_MS = (() => { const given = Number(process.env[`${BRAND.envPrefix}_RETRY_MS`]); return Number.isFinite(given) && given > 0 ? given : 5000; })();
+const RETRY_MAX_MS = Math.max(RETRY_FIRST_MS, 5 * 60 * 1000);
+let retryDelay = RETRY_FIRST_MS;
+// While bw is locked: the token in the session file when it could not be opened (null: no file).
+// `unlock` in a terminal writes a new one, which is read without starting bw. undefined: not waiting.
+let lockedToken: string | null | undefined;
+let lockedWatch: { unref(): void } | null = null;
 
 // Extension load awaits the first refresh so `$VAR` provider keys resolve;
 // later refreshes (resume/fork) run in the background and retry with backoff.
 function refreshEnv(): Promise<void> {
   if (!refreshPromise) {
     refreshPromise = (async () => {
-      try { await core.ensureSession(); } catch { scheduleRetry(); }
+      let opened = true;
+      try { await core.ensureSession(); } catch { opened = false; }
       const next = await core.buildEnvMap(own);
       // A value masked once stays masked: a tool started before a rotation can still print the old one.
       // And a value is masked before the environment holds it, for a command that starts meanwhile.
@@ -67,25 +77,58 @@ function refreshEnv(): Promise<void> {
       applyEnv(next);
       const local = await core.localStatus();
       sessionState = core.keyHasSessions(local.key) ? local.status : null;
+      if (opened) { stopRetrying(); return; }
+      if ((await core.defaultBackend()) === "bw") watchSessionFile((await core.readSession())?.token ?? null);
+      scheduleRetry();
     })().finally(() => { refreshPromise = null; });
   }
   return refreshPromise;
 }
 
-function scheduleRetry(delay = 5000): void {
+function stopRetrying(): void {
+  if (refreshTimer) clearTimeout(refreshTimer as never);
+  if (lockedWatch) clearInterval(lockedWatch as never);
+  refreshTimer = lockedWatch = null;
+  lockedToken = undefined;
+  retryDelay = RETRY_FIRST_MS;
+}
+
+// Each retry that fails schedules the next one itself (refreshEnv), twice as far away.
+function scheduleRetry(): void {
   if (refreshTimer) return;
+  const delay = retryDelay;
+  retryDelay = Math.min(delay * 2, RETRY_MAX_MS);
   refreshTimer = setTimeout(() => {
     refreshTimer = null;
-    void refreshEnv().catch(() => scheduleRetry(Math.min(delay * 2, 60000)));
+    void refreshEnv().catch(() => scheduleRetry());
   }, delay);
   if (typeof refreshTimer === "object" && "unref" in refreshTimer) refreshTimer.unref();
+}
+
+// A session opened elsewhere (`unlock` in a terminal) is noticed at once: reading the file starts no bw.
+async function sessionOpenedElsewhere(): Promise<boolean> {
+  if (lockedToken === undefined) return false;
+  const token = (await core.readSession())?.token ?? null;
+  if (token === null || token === lockedToken) return false;
+  stopRetrying();
+  return true;
+}
+
+function watchSessionFile(token: string | null): void {
+  lockedToken = token;
+  if (lockedWatch) return;
+  lockedWatch = setInterval(() => { void sessionOpenedElsewhere().then((opened) => opened ? refreshEnv() : undefined).catch(() => {}); }, RETRY_FIRST_MS);
+  if (typeof lockedWatch === "object" && "unref" in lockedWatch) lockedWatch.unref();
 }
 
 // Values from a passphrase vault leave pi when its session ends, and come back
 // once it is unlocked again. Reading the session never starts bw.
 async function recheckSession(): Promise<void> {
-  if (sessionState !== null && (await core.localStatus()).status !== sessionState) await refreshEnv();
+  // The first refresh runs in the background when no name is wired: no tool starts before it ends.
+  await firstRefresh;
+  if (await sessionOpenedElsewhere() || (sessionState !== null && (await core.localStatus()).status !== sessionState)) await refreshEnv();
 }
+let firstRefresh: Promise<void> | undefined;
 
 async function hydratedEnv(): Promise<Record<string, string>> {
   await refreshEnv();
@@ -232,7 +275,10 @@ export default async function (pi: ExtensionAPI): Promise<void> {
   try { T = await getBuilder(pi); } catch { return; }
   const emptySchema = T.Object({});
   // A first refresh that fails is tried again; the handlers below are registered either way.
-  await refreshEnv().catch(() => scheduleRetry());
+  // It is awaited only when a name is wired (a provider key may be one of them): with none there
+  // is nothing pi waits for, and what the vault holds is masked before the first tool starts.
+  firstRefresh = refreshEnv().catch(() => scheduleRetry());
+  if (await core.scopedEnvEntries().then((scoped) => scoped.entries.length > 0, () => true)) await firstRefresh;
   // Fires on startup and every resume/fork; cache + single-flight make it free
   // while the vault is warm.
   pi.on("session_start", () => { void refreshEnv(); });

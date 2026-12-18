@@ -400,6 +400,8 @@ function vaultErrorText(error: unknown): string {
 async function lookupItem(itemName: string): Promise<VaultItem | null> {
   const key = normalizeItemName(itemName);
   let index: VaultIndex | null = null;
+  // Without a session bw answers nothing: neither the list nor the item is asked for.
+  if (!process.env.BW_SESSION?.trim()) { lastVaultError = "bw could not read the vault: it is locked"; return null; }
   try { index = await vaultIndex(); lastVaultError = null; } catch (error) { lastVaultError = vaultErrorText(error); }
   const hit = index?.byId.get(itemName) ?? index?.byName.get(key);
   if (hit === AMBIGUOUS) throw new Error(`Ambiguous vault item name: ${itemName}`);
@@ -596,12 +598,29 @@ export function ensureBwSession(opts: SessionOptions = {}): Promise<string> {
       return ensureBwSession(opts);
     });
   }
+  // One pass over the wired names asks once per name: a vault that did not open a moment ago is
+  // not asked again (each ask starts bw) unless the session file changed since, or someone is there to ask.
+  const quiet = !opts.prompt && !opts.unattended;
+  if (quiet && sessionFailure && Date.now() - sessionFailure.at < SESSION_FAILURE_MS) {
+    const failure = sessionFailure;
+    return readSession().then((stored) => {
+      if ((stored?.token ?? null) === failure.token) throw failure.error;
+      if (sessionFailure === failure) sessionFailure = null;
+      return ensureBwSession(opts);
+    });
+  }
   // No session, no cached items: a failed unlock leaves nothing behind to read.
   sessionPending = ensureSessionInner(existing, opts)
-    .then((token) => { sessionVerifiedAt = Date.now(); return token; }, (error) => { invalidateSecretCache(); throw error; })
+    .then((token) => { sessionVerifiedAt = Date.now(); sessionFailure = null; return token; }, async (error) => {
+      invalidateSecretCache();
+      sessionFailure = quiet ? { at: Date.now(), token: (await readSession())?.token ?? null, error } : null;
+      throw error;
+    })
     .finally(() => { sessionPending = null; });
   return sessionPending;
 }
+const SESSION_FAILURE_MS = 2000;
+let sessionFailure: { at: number; token: string | null; error: unknown } | null = null;
 
 function forgetBwSession(): void {
   delete process.env.BW_SESSION;
@@ -1360,7 +1379,8 @@ export async function redactionValues(wired: Record<string, string> = {}): Promi
   try { local = await openLocal(); } catch {}
   const values = await indexedValues(wired);
   try { const master = (await readFile(MASTER_PASSWORD_FILE, "utf8")).trim(); if (master) addValue(values, "MASTER_PASSWORD", master); } catch {}
-  if (await usesBw()) {
+  // Without a session bw cannot list anything: asking it would only start a process that fails.
+  if (await usesBw() && process.env.BW_SESSION?.trim()) {
     try {
       for (const item of (await vaultIndex()).byId.values()) if (item.password) addValue(values, item.name, item.password);
     } catch {}
