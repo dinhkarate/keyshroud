@@ -115,5 +115,8 @@
   "publishConfig": {
     "access": "public"
   },
-  "types": "./dist/core.d.ts"
+  "types": "./dist/core.d.ts",
+  "overrides": {
+    "minimatch": "^11.0.10"
+  }
 }
