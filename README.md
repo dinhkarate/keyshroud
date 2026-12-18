@@ -65,6 +65,7 @@ whatever the command prints is masked before the model reads it.**
 
 ```bash
 npm install -g keyshroud                # or, with Homebrew: brew install dinhkarate/tap/keyshroud
+                                        # apt, Scoop, a Windows installer, Nix, Arch: github.com/dinhkarate/keyshroud-packages
 
 # 1. Store a secret: typed into a masked prompt, never echoed.
 #    The first one creates the local vault.

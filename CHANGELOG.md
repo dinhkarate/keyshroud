@@ -5,6 +5,11 @@ All notable changes are documented here. This project follows
 
 ## [Unreleased]
 
+### Added
+- **More ways to install**: a signed apt repository (Debian, Ubuntu), a Scoop bucket, a Windows
+  installer, a Nix flake and a PKGBUILD, built from each npm release in
+  [dinhkarate/keyshroud-packages](https://github.com/dinhkarate/keyshroud-packages).
+
 ## [0.16.1] - 2026-12-18
 
 ### Added
