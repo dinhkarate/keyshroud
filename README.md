@@ -18,6 +18,8 @@ that need API keys, while every secret value reaches the model only as `<redacte
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/node/v/keyshroud.svg)](package.json)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-dinhkarate-keyshroud-8f285da9/badge.svg)](https://www.tensorblock.co/mcp/servers/github-dinhkarate-keyshroud-8f285da9)
+
 [Quickstart](#quickstart) · [Where secrets live](#where-your-secrets-live) · [Supported agents](#supported-agents) · [Least privilege](#least-privilege) · [CLI](#cli-reference) · [Compare](#how-it-compares) · [Security model](#security-model) · [FAQ](#faq) · [Docs](#documentation) · [Website](https://keyshroud.dev)
 
 [🇻🇳 Tiếng Việt](i18n/README.vi.md) · [🇨🇳 简体中文](i18n/README.zh-CN.md) · [🇯🇵 日本語](i18n/README.ja-JP.md)
