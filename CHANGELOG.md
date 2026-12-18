@@ -5,9 +5,16 @@ All notable changes are documented here. This project follows
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-18
+
 ### Added
 - **Homebrew**: `brew install dinhkarate/tap/keyshroud` (macOS and Linux) installs the same package
   with Homebrew's Node.js. The tap follows the npm releases within a few hours.
+
+### Changed
+- Development dependencies and the CI actions are up to date (pi 1.10, marked 18.4, `cross-spawn`
+  7.1.2 and `minimatch` 11.0.9 with their security fixes). The published package has no runtime
+  dependencies, so installs were not affected.
 
 ## [0.16.0] - 2026-12-18
 

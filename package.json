@@ -1,6 +1,6 @@
 {
   "name": "keyshroud",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "mcpName": "io.github.dinhkarate/keyshroud",
   "description": "Let AI coding agents use your secrets without ever seeing them. Encrypted local vault, self-hosted Vaultwarden/Bitwarden, or your team's HashiCorp Vault, OpenBao, Infisical, 1Password, AWS, Google Cloud or Azure secrets; masked output, MCP server, Claude Code + pi plugins.",
   "keywords": [
@@ -105,10 +105,10 @@
     }
   },
   "devDependencies": {
-    "@earendil-works/pi-coding-agent": "^1.5.2",
-    "@earendil-works/pi-tui": "^1.5.2",
-    "@types/node": "^26.6.6",
-    "marked": "^18.2.0",
+    "@earendil-works/pi-coding-agent": "^1.10.0",
+    "@earendil-works/pi-tui": "^1.10.0",
+    "@types/node": "^26.6.12",
+    "marked": "^18.4.2",
     "typebox": "^1.4.7",
     "typescript": "^7.0.2"
   },
