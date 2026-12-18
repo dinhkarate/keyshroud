@@ -22,6 +22,7 @@ keyshroud source rm vault|infisical
 keyshroud setup --email EMAIL [--server URL] [--confirm-unlock | --unattended] [--registered]   (Vaultwarden)
 keyshroud migrate [--item NAME]... [--refs F]... [--yes]                                        (Vaultwarden)
 keyshroud migrate --to local [--yes]                                                            (Vaultwarden -> local vault)
+keyshroud migrate --to bw [--yes]                                                               (local vault -> Vaultwarden)
 keyshroud unlock [--unattended | --stdin]
 keyshroud rekey [--to keychain|secure-enclave|passphrase|dpapi]                                 (in a terminal)
 keyshroud backup [--out FILE]                                                                   (in a terminal)

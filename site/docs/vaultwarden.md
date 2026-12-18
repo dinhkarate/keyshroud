@@ -88,3 +88,14 @@ local vault the default for new items. A field other than the password becomes a
 (`Sentry (field dsn)`). Vaultwarden keeps the originals, the previous references are saved next to the
 vault (names and references only), and `.env.refs` files keep their `bw://` references until you change
 them. Other machines that use the same Vaultwarden are not affected.
+
+## Moving the local vault into Vaultwarden
+
+`keyshroud migrate --to bw` is the other way: it shows which local vault items your wired names use, and
+`--yes` copies them into Vaultwarden (the agent account after `setup`), checks each copy, rewires the
+names and makes Vaultwarden the default for new items. An item of the same name that is there already is
+kept when it holds the same value, and reported and left alone when it does not. The local vault keeps
+the originals and the previous references are saved next to it. Run one copy at a time (a second
+one is refused while the first runs; two at once would create every item twice). To have one machine's secrets on
+another: run it on the first, then `keyshroud setup --email … --registered` on the second, where a
+name is wired with `keyshroud wire --env NAME --item 'bw://Item name'`.

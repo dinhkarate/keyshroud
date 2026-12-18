@@ -1026,6 +1026,52 @@ test("migrate --to local moves wired Vaultwarden items into the local vault and 
   assert.doesNotMatch(again.stdout, /GitHub token/);
 });
 
+test("migrate --to bw copies wired local vault items into Vaultwarden and rewires their names", async () => {
+  const box = await sandbox([item("id-1", "Shared", "same-value-0001"), item("id-2", "Clash", "bw-clash-0002")]);
+  const local = { KEYSHROUD_BACKEND: "local" };
+  assert.equal((await runCli(box, ["migrate", "--to", "bw"])).stdout, "Nothing to migrate: no wired name points at the local vault.\n");
+  assert.equal((await add(box, "A_TOKEN", "Local A", "local-value-aaaa", local)).code, 0);
+  assert.equal((await add(box, "S_TOKEN", "Shared", "same-value-0001", local)).code, 0);
+  assert.equal((await add(box, "C_TOKEN", "Clash", "local-clash-0003", local)).code, 0);
+  const values = ["local-value-aaaa", "same-value-0001", "bw-clash-0002", "local-clash-0003"];
+
+  const dry = await runCli(box, ["migrate", "--to", "bw"], undefined, local);
+  assert.equal(dry.code, 0, dry.stderr);
+  assert.match(dry.stdout, /migrate plan \(local vault -> Vaultwarden\):/);
+  assert.match(dry.stdout, /Local A\s+copy\s+<- A_TOKEN/);
+  assert.match(dry.stdout, /Dry run: nothing copied/);
+  assert.match(await readFile(join(box.configDir, "env.json"), "utf8"), /keyshroud:\/\/Local A/);
+
+  // A second copy would create the items the first is creating: a running one refuses it.
+  await writeFile(join(box.configDir, "migrate-bw.lock"), `${process.pid}\n`);
+  const busy = await runCli(box, ["migrate", "--to", "bw", "--yes"], undefined, local);
+  assert.equal(busy.code, 5);
+  assert.match(busy.stderr, /Another keyshroud migrate --to bw is running/);
+  // The lock of a run that died is taken over.
+  await writeFile(join(box.configDir, "migrate-bw.lock"), "2147483646\n");
+  const moved = await runCli(box, ["migrate", "--to", "bw", "--yes"], undefined, local);
+  assert.equal(moved.code, 4, moved.stderr);
+  assert.match(moved.stdout, /Shared\s+in Vaultwarden already \(kept if the value is the same\)\s+<- S_TOKEN/);
+  assert.match(moved.stderr, /Not moved: Clash \(a different value is already in Vaultwarden\)$/m);
+  assert.match(moved.stdout, /copied 2 item\(s\) into Vaultwarden and rewired \d+ name\(s\)/);
+  for (const text of [dry.stdout, dry.stderr, moved.stdout, moved.stderr]) for (const value of values) assert.ok(!text.includes(value));
+  assert.equal(await readFile(join(box.configDir, "backend"), "utf8"), "bw\n");
+  const backup = (await readdir(box.configDir)).find((name) => name.startsWith("migrate-bw-"))!;
+  assert.equal((await stat(join(box.configDir, backup))).mode & 0o777, 0o600);
+  const saved = await readFile(join(box.configDir, backup), "utf8");
+  assert.match(saved, /keyshroud:\/\/Local A/);
+  for (const value of values) assert.ok(!saved.includes(value));
+  const wired = await readFile(join(box.configDir, "env.json"), "utf8");
+  assert.doesNotMatch(wired, /keyshroud:\/\/Local A/);
+  assert.match(wired, /keyshroud:\/\/Clash/);
+
+  // The local vault can go away: the moved names resolve from Vaultwarden alone, the one left behind does not.
+  await unlink(vaultPath(box));
+  const run = await runCli(box, ["run", "--no-mask", "--only", "A_TOKEN,S_TOKEN", "--", "sh", "-c", 'echo "$A_TOKEN $S_TOKEN"']);
+  assert.equal(run.stdout, "local-value-aaaa same-value-0001\n", run.stderr);
+  assert.equal((await runCli(box, ["migrate", "--to", "tape"])).code, 2);
+});
+
 test("migrate --to local --yes with nothing left in Vaultwarden makes the local vault the default", async () => {
   const box = await sandbox([item("id-1", "GitHub token", "gh-value-0001")]);
   const dry = await runCli(box, ["migrate", "--to", "local"]);

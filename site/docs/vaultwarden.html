@@ -173,10 +173,27 @@ local vault the default for new items. A field other than the password becomes a
 (<code>Sentry (field dsn)</code>). Vaultwarden keeps the originals, the previous references are saved next to the
 vault (names and references only), and <code>.env.refs</code> files keep their <code>bw://</code> references until you change
 them. Other machines that use the same Vaultwarden are not affected.</p>
+<h2 id="moving-the-local-vault-into-vaultwarden"><a class="anchor" href="#moving-the-local-vault-into-vaultwarden">Moving the local vault into Vaultwarden</a></h2>
+<p><code>keyshroud migrate --to bw</code> is the other way: it shows which local vault items your wired names use, and
+<code>--yes</code> copies them into Vaultwarden (the agent account after <code>setup</code>), checks each copy, rewires the
+names and makes Vaultwarden the default for new items. An item of the same name that is there already is
+kept when it holds the same value, and reported and left alone when it does not. The local vault keeps
+the originals and the previous references are saved next to it. Run one copy at a time (a second
+one is refused while the first runs; two at once would create every item twice). To have one machine&#39;s secrets on
+another: run it on the first, then <code>keyshroud setup --email … --registered</code> on the second, where a
+name is wired with <code>keyshroud wire --env NAME --item &#39;bw://Item name&#39;</code>.</p>
 </article>
 <p class="edit"><a href="https://github.com/dinhkarate/keyshroud/blob/main/docs/vaultwarden.md">Edit this page on GitHub</a> · <a href="/docs/vaultwarden.md">Markdown</a></p>
 <div class="steps"><a class="prev" rel="prev" href="/docs/local-vault"><span>Previous</span>The local vault</a><a class="next" rel="next" href="/docs/team-secret-managers"><span>Next</span>Team secret managers</a></div>
   </main>
+  <nav class="toc" aria-label="On this page">
+<h4>On this page</h4>
+<ul>
+<li><a href="#least-privilege-a-separate-agent-account">Least privilege: a separate agent account</a></li>
+<li><a href="#moving-back-to-the-local-vault">Moving back to the local vault</a></li>
+<li><a href="#moving-the-local-vault-into-vaultwarden">Moving the local vault into Vaultwarden</a></li>
+</ul>
+  </nav>
 </div>
 <footer>
   <div class="wrap">

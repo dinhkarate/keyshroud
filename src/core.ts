@@ -1619,7 +1619,7 @@ export async function createSecretItem(opts: { itemName: string; secret: string;
   if (problem) throw new Error(`Vault item name ${problem}`);
   if ((opts.backend ?? await defaultBackend()) === "local") return createLocalItem(opts);
   await refuseVaultPasswords(opts.secret);
-  const existing = await findItems(opts.itemName);
+  const existing = await findItems(opts.itemName, "bw");
   if (existing.some((item) => item.name.toLowerCase() === opts.itemName.toLowerCase())) throw new Error(`Vault item already exists: ${opts.itemName}`);
   const item: Record<string, unknown> = {
     type: 1, name: opts.itemName, notes: opts.notes ?? null, favorite: false, reprompt: 0,

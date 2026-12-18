@@ -5,6 +5,17 @@ All notable changes are documented here. This project follows
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-18
+
+### Added
+- **`keyshroud migrate --to bw [--yes]`**: the other way from `migrate --to local`. Every local vault
+  item a wired name points at is copied into Vaultwarden (the agent account after `setup`), read back,
+  and its names are rewired, so a second machine on the same account gets the same secrets. An item
+  that is in Vaultwarden already is kept when it holds the same value and left alone when it does not.
+  The local vault keeps the originals; the previous references are saved next to it (names only).
+  One copy runs at a time: a second `--yes` while one is running is refused, since both would create
+  the same items.
+
 ### Fixed
 - **pi extension: a locked Vaultwarden no longer starts `bw` every 5 seconds for as long as pi is open**
   (#30). Without a stored master password the extension retried at a fixed 5 s, because the backoff
@@ -14,6 +25,8 @@ All notable changes are documented here. This project follows
   terminal is still noticed within 5 s: the extension reads the session file, which starts no `bw`.
 - **pi starts without waiting for `bw` when no name is wired**: the first refresh then runs in the
   background (about 0.7 s saved per start); the vault's values are masked before the first tool starts.
+- Creating an item in Vaultwarden while the local vault is the default looked for the name in the
+  local vault, and refused a name that was only there.
 
 ## [0.15.0] - 2026-11-21
 

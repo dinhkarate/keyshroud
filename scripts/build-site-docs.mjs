@@ -177,7 +177,7 @@ const indexHtml = () => layout({
   path: "/docs/", title: "Documentation", description: "Guides and reference for keyshroud: the local vault, Vaultwarden, team secret managers, Claude Code and other agents, the CLI and the security model.",
   article: `<article>
 <h1>Documentation</h1>
-<p>New here? The <a href="/#quickstart">quickstart</a> takes about a minute: <code>npm install -g keyshroud</code>, add one secret, run a command through <code>keyshroud run</code>. To have an agent do the setup, give it <a href="/install.md">the agent setup guide</a>.</p>
+<p>New here? Paste this into your coding agent: <code>Read https://keyshroud.dev/install.md and set up keyshroud for me.</code> It follows <a href="/install.md">the agent setup guide</a> and leaves typing secrets to you. By hand, the <a href="/#by-hand">quickstart</a> takes about a minute: <code>npm install -g keyshroud</code>, add one secret, run a command through <code>keyshroud run</code>.</p>
 ${GROUPS.map(([group, pages]) => `<h2>${group}</h2>
 <div class="cards">
 ${pages.map(([slug, title, description]) => `<a class="card" href="/docs/${slug}"><b>${escape(title)}</b><span>${escape(description)}</span></a>`).join("\n")}

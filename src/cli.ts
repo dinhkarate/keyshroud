@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { appendFileSync, constants as fsConstants, existsSync } from "node:fs";
+import { appendFileSync, constants as fsConstants, existsSync, unlinkSync } from "node:fs";
 import { access, chmod, mkdir, lstat, readdir, readFile, readlink, rename, rm, stat, symlink, unlink, writeFile } from "node:fs/promises";
 import { constants, homedir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -69,6 +69,8 @@ Vault (the local vault by default; bw/Vaultwarden once set up)
                                    (dry run unless --yes; prints names only)
   migrate --to local [--yes]       Move every wired Vaultwarden item into the local vault and rewire
                                    its names (dry run unless --yes; Vaultwarden keeps the originals)
+  migrate --to bw [--yes]          The other way: copy every wired item of the local vault into
+                                   Vaultwarden and rewire its names (the local vault keeps the originals)
   unlock [--unattended | --stdin]  Unlock now (asks unless the key or master password is stored);
                                    the session ends after 30 minutes
                                    (--unattended: no end, for hosts nobody sits at; in a terminal)
@@ -470,7 +472,8 @@ async function setupCommand(args: string[]): Promise<void> {
 // rewires those names to it. Vaultwarden keeps the originals; the old references are saved to a file.
 async function migrateLocalCommand(args: string[]): Promise<void> {
   requireKnownFlags(args, ["--to"], ["--yes"]);
-  if (valueAfter(args, "--to") !== "local") fail("--to must be local", 2);
+  if (valueAfter(args, "--to") === "bw") return migrateBwCommand(args);
+  if (valueAfter(args, "--to") !== "local") fail("--to must be local or bw", 2);
   type Wire = { path: string; name: string; raw: string };
   type Group = { ref: SecretRef; local: string; wires: Wire[]; shared?: boolean };
   // One group per reference exactly as it is written, not per name it gets in the local vault.
@@ -542,6 +545,88 @@ async function migrateLocalCommand(args: string[]): Promise<void> {
   await core.refreshRedactIndex();
   console.log(`moved ${new Set(moved.map((row) => row.local.toLowerCase())).size} item(s) into the local vault and rewired ${rewired} name(s); new items go to the local vault.`);
   console.log(`Vaultwarden still holds the originals. The previous references are in ${core.shownPath(backup)}; .env.refs files with bw:// references still use Vaultwarden.`);
+  if (failed.length) fail(`Not moved: ${failed.join("; ")}`, 4);
+}
+
+// migrate --to bw: copies every local vault item a wired name points at into Vaultwarden (the agent
+// account after `setup`, else the bw login of this user) and rewires the names, so another machine
+// on the same account gets them. The local vault keeps the originals.
+async function migrateBwCommand(args: string[]): Promise<void> {
+  type Wire = { path: string; name: string; raw: string };
+  type Group = { ref: SecretRef; wires: Wire[] };
+  const groups = new Map<string, Group>();
+  for (const path of core.wiringFiles()) for (const [name, entry] of Object.entries(await core.readAuthEntries(path))) {
+    const raw = core.authEntryRaw(entry);
+    let ref: SecretRef | null = null;
+    try { ref = raw === undefined ? null : parseRef(raw); } catch {}
+    if (!ref || ref.scheme !== "local" || ref.field !== "password") continue;
+    // The local vault finds an item whatever the case of its name, so one name is one item.
+    const key = ref.item.toLowerCase();
+    const group = groups.get(key) ?? { ref, wires: [] };
+    group.wires.push({ path, name, raw: raw! });
+    groups.set(key, group);
+  }
+  const rows = [...groups.values()].sort((a, b) => a.ref.item.localeCompare(b.ref.item));
+  if (!rows.length) { console.log("Nothing to migrate: no wired name points at the local vault."); return; }
+  // Vaultwarden may be locked during a dry run: the plan then cannot say what is there already.
+  const dry = !args.includes("--yes");
+  if (!dry) await core.openBackend("bw", { prompt: true });
+  // What another machine added or removed since the last sync decides what is "there already".
+  if (!dry && core.OWN_BW_LOGIN) await core.syncOwnVault().catch(() => {});
+  const found = await core.findItems("", "bw").catch((error) => { if (dry) return null; throw error; });
+  const existing = new Set((found ?? []).map((item) => item.name.toLowerCase()));
+  const width = Math.max(4, ...rows.map((row) => row.ref.item.length));
+  console.log("migrate plan (local vault -> Vaultwarden):");
+  for (const row of rows) {
+    const problem = itemNameProblem(row.ref.item);
+    console.log(`  ${row.ref.item.padEnd(width)}  ${problem ? `refused: the name ${problem}` : existing.has(row.ref.item.toLowerCase()) ? "in Vaultwarden already (kept if the value is the same)" : "copy"}  <- ${[...new Set(row.wires.map((wire) => wire.name))].join(", ")}`);
+  }
+  console.log(`${rows.length} item(s) for ${rows.reduce((n, row) => n + row.wires.length, 0)} wired name(s); the local vault keeps the originals.`);
+  if (!found) console.log("Vaultwarden is locked, so the plan does not show what it holds already.");
+  if (dry) { console.log("Dry run: nothing copied. Re-run with --yes."); return; }
+
+  // Two copies at once each create the items the other is creating: one run at a time.
+  const lock = join(core.CONFIG_DIR, "migrate-bw.lock");
+  const taken = async () => writeFile(lock, `${process.pid}\n`, { flag: "wx", mode: 0o600 }).then(() => true, () => false);
+  if (!(await taken())) {
+    const pid = Number((await readFile(lock, "utf8").catch(() => "")).trim());
+    let alive = false;
+    try { if (pid > 0) { process.kill(pid, 0); alive = true; } } catch (error) { alive = (error as NodeJS.ErrnoException).code === "EPERM"; }
+    if (alive) fail(`Another ${BRAND.bin} migrate --to bw is running (pid ${pid}); wait for it to finish`, 5);
+    await rm(lock, { force: true });
+    if (!(await taken())) fail(`Another ${BRAND.bin} migrate --to bw just started; wait for it to finish`, 5);
+  }
+  process.once("exit", () => { try { unlinkSync(lock); } catch {} });
+  await core.openBackend("local", { prompt: true });
+  const moved: Group[] = [], failed: string[] = [];
+  for (const row of rows) {
+    const name = row.ref.item;
+    if (itemNameProblem(name)) { failed.push(`${name} (name)`); continue; }
+    const value = await core.resolveRef(row.ref).catch(() => null);
+    if (value === null) { failed.push(`${name} (unresolved in the local vault)`); continue; }
+    const bwRef: SecretRef = { item: name, field: "password" };
+    try {
+      if (existing.has(name.toLowerCase())) {
+        if ((await core.resolveRef(bwRef)) !== value) { failed.push(`${name} (a different value is already in Vaultwarden)`); continue; }
+      } else { await core.createSecretItem({ itemName: name, secret: value, envName: row.wires[0].name, backend: "bw" }); existing.add(name.toLowerCase()); }
+      if ((await core.resolveRef(bwRef)) !== value) { failed.push(`${name} (not read back)`); continue; }
+      moved.push(row);
+    } catch (error) { failed.push(`${name} (${error instanceof Error ? error.message : String(error)})`); }
+  }
+  // References only, never values: enough to rewire by hand.
+  const backup = join(core.CONFIG_DIR, `migrate-bw-${new Date().toISOString().replace(/[:.]/g, "-")}.json`);
+  await writeFile(backup, `${JSON.stringify(moved.flatMap((row) => row.wires), null, 2)}\n`, { mode: 0o600 });
+  // Only an entry that still holds the reference the plan was made from is rewired.
+  let rewired = 0;
+  for (const row of moved) for (const wire of row.wires) {
+    const result = await core.writeAuthEntry(wire.path, wire.name, core.referenceFor(row.ref.item, "bw"), { replaces: wire.raw });
+    if (result.ok) rewired++; else failed.push(`${wire.name} in ${wire.path} (changed meanwhile; not rewired)`);
+  }
+  if (moved.length) await core.rememberBackend("bw");
+  await core.audit("migrate", moved.map((row) => row.ref.item), "cli");
+  await core.refreshRedactIndex();
+  console.log(`copied ${moved.length} item(s) into Vaultwarden and rewired ${rewired} name(s); new items go to Vaultwarden.`);
+  console.log(`The local vault still holds the originals. The previous references are in ${core.shownPath(backup)}; .env.refs files with ${BRAND.refScheme}:// references still use the local vault.`);
   if (failed.length) fail(`Not moved: ${failed.join("; ")}`, 4);
 }
 

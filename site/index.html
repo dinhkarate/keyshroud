@@ -23,7 +23,7 @@
   "url": "https://keyshroud.dev/",
   "applicationCategory": "DeveloperApplication",
   "operatingSystem": "macOS, Linux, Windows",
-  "softwareVersion": "0.15.0",
+  "softwareVersion": "0.16.0",
   "license": "https://opensource.org/licenses/MIT",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "downloadUrl": "https://www.npmjs.com/package/keyshroud",
@@ -85,7 +85,7 @@ img, video { max-width: 100%; }
 nav { display: flex; align-items: center; gap: 4px; }
 nav a { color: var(--muted); text-decoration: none; font-size: 14.5px; padding: 6px 10px; border-radius: 6px; }
 nav a:hover { color: var(--text); background: var(--accent-soft); }
-nav a.gh { color: var(--text); border: 1px solid var(--line); background: var(--surface); margin-left: 6px; }
+nav a.gh { white-space: nowrap; color: var(--text); border: 1px solid var(--line); background: var(--surface); margin-left: 6px; }
 @media (max-width: 860px) { nav a.opt { display: none; } }
 @media (max-width: 370px) { nav a.opt2 { display: none; } }
 
@@ -105,6 +105,12 @@ h1 .veil { background: linear-gradient(transparent 58%, var(--accent-soft) 58%);
 .get { display: flex; align-items: center; gap: 10px; background: var(--term-bg); color: var(--term-text); border: 1px solid var(--term-line); border-radius: 10px; padding: 10px 10px 10px 16px; max-width: 420px; font: 15px/1.4 var(--mono); }
 .get span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .get b { color: #3fb950; font-weight: 400; margin-right: 8px; }
+.get.say { max-width: 560px; font-size: 14px; }
+@media (max-width: 480px) { .get.say { font-size: 12.5px; padding-left: 12px; } }
+.get.say span { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.ask { margin: 0 0 8px; font: 600 13px/1.4 var(--mono); color: var(--muted); }
+.ask.or { margin-top: 14px; }
+.byhand-line { margin: 10px 0 0; font-size: 13.5px; color: var(--muted); }
 .copy { font: 600 13px/1 ui-sans-serif, system-ui, sans-serif; padding: 9px 12px; border-radius: 7px; border: 0; background: var(--accent); color: var(--accent-ink); cursor: pointer; }
 .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .btn { display: inline-block; padding: 11px 18px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 15px; border: 1px solid var(--line); color: var(--text); background: var(--surface); }
@@ -179,6 +185,15 @@ h2 { font-size: clamp(26px, 3.6vw, 36px); line-height: 1.15; letter-spacing: -0.
 .agent-setup { margin-top: 16px; background: var(--surface); border: 1px dashed var(--accent); border-radius: 12px; padding: 18px; }
 .agent-setup h3 { margin: 0 0 4px; font-size: 16px; }
 .agent-setup p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+.agent-setup.main { margin: 0 0 16px; border-style: solid; border-width: 2px; padding: 22px; }
+.agent-setup.main h3 { font-size: 18px; }
+.agent-setup.main .prompt pre { font-size: 14.5px; padding: 14px; }
+.agent-setup.main .copy { padding: 0 18px; font-size: 14px; }
+.byhand { margin-top: 20px; }
+.byhand > summary { cursor: pointer; font-weight: 600; font-size: 15px; color: var(--accent); }
+.byhand[open] > summary { margin-bottom: 16px; }
+.star { margin: 26px auto 0; max-width: 34em; font-size: 15px; color: var(--muted); }
+.star a { color: var(--text); font-weight: 600; }
 .prompt { display: flex; gap: 8px; align-items: stretch; }
 .prompt pre { flex: 1; min-width: 0; margin: 0; background: var(--term-bg); color: var(--term-text); border-radius: 8px; padding: 12px; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
@@ -309,7 +324,7 @@ footer .legal { border-top: 1px solid var(--line); padding-top: 20px; max-width:
       <a class="opt" href="#compare">Compare</a>
       <a class="opt" href="#threat">Security</a>
       <a class="opt" href="/docs/">Docs</a>
-      <a class="gh" href="https://github.com/dinhkarate/keyshroud">GitHub</a>
+      <a class="gh" href="https://github.com/dinhkarate/keyshroud">&#9733; Star</a>
     </nav>
   </div>
 </header>
@@ -320,11 +335,15 @@ footer .legal { border-top: 1px solid var(--line); padding-top: 20px; max-width:
       <p class="eyebrow">Secrets for AI coding agents</p>
       <h1>Your agents use the keys. <span class="veil">They never see them.</span></h1>
       <p class="lede">keyshroud keeps API keys in an encrypted vault on your machine (or your own Vaultwarden, or the secret manager your team already runs) and injects them into the commands your AI coding agent runs. Any secret value that shows up in tool output is replaced with <code>&lt;redacted:NAME&gt;</code> before the model reads it.</p>
+      <p class="ask">Install with your AI agent: paste this into it</p>
+      <div class="get say"><span>Read https://keyshroud.dev/install.md and set up keyshroud for me.</span><button type="button" class="copy" data-copy="Read https://keyshroud.dev/install.md and set up keyshroud for me.">Copy</button></div>
+      <p class="ask or">Or install it yourself</p>
       <div class="get"><span><b>$</b>npm i -g keyshroud</span><button type="button" class="copy" data-copy="npm i -g keyshroud">Copy</button></div>
+      <p class="byhand-line">The agent installs keyshroud and connects itself; you type the secrets. By hand it is <a href="#by-hand">three commands</a>.</p>
       <div class="cta">
-        <a class="btn primary" href="#quickstart">Get started</a>
+        <a class="btn primary" href="#quickstart">How the setup goes</a>
         <a class="btn" href="#demo">Watch the demo</a>
-        <a class="btn" href="https://github.com/dinhkarate/keyshroud">Star on GitHub</a>
+        <a class="btn" href="https://github.com/dinhkarate/keyshroud">&#9733; Star on GitHub</a>
       </div>
       <p class="tiny">Free, MIT-licensed, no account, no telemetry. Node.js 18.19+ on macOS, Linux and Windows.</p>
     </div>
@@ -512,34 +531,51 @@ curl: (22) error: 401</div>
 <section class="alt" id="quickstart">
   <div class="wrap">
     <p class="kicker">Quickstart</p>
-    <h2>Up and running in three steps</h2>
-    <p class="sub">You need Node.js 18.19+. No account, no server: the first secret creates an encrypted vault on your machine.</p>
-    <div class="steps">
-      <div class="step">
-        <h3>Install</h3>
-        <pre><code>npm i -g keyshroud</code></pre>
-        <p>One CLI that agents call from their shell, plus plugins for Claude Code and pi. An MCP server covers clients without a shell.</p>
-      </div>
-      <div class="step">
-        <h3>Store a secret</h3>
-        <pre><code>keyshroud add --env GH_TOKEN \
-  --item "GitHub token"</code></pre>
-        <p>Typed into a masked prompt, or a dialog when an agent starts it. The vault&#8217;s key goes to the macOS keychain, the Linux Secret Service or Windows DPAPI. Already have a <code>.env</code>? <code>keyshroud import</code> moves it.</p>
-      </div>
-      <div class="step">
-        <h3>Use it</h3>
-        <pre><code>keyshroud run -- gh auth status</code></pre>
-        <p>The command gets the token; what it prints shows <code>&lt;redacted:GH_TOKEN&gt;</code>. In Claude Code, install the plugin: <code>/plugin marketplace add dinhkarate/keyshroud</code></p>
-      </div>
-    </div>
-    <div class="agent-setup">
-      <h3>Or let your agent set it up</h3>
-      <p>Paste this into Claude Code, Codex, Cursor, OpenCode or pi. The agent follows <a href="/install.md">install.md</a> and leaves typing secrets (and any vault password) to you.</p>
+    <h2>Have your agent set it up</h2>
+    <p class="sub">One line, pasted into the agent you already use. No account, no server: the first secret creates an encrypted vault on your machine.</p>
+    <div class="agent-setup main">
+      <h3>Paste this into your agent</h3>
+      <p>Claude Code, Codex, Cursor, Cline, OpenCode, Gemini CLI, pi or omp. The agent follows <a href="/install.md">install.md</a>, a guide written for agents that says what to run and what to leave to you.</p>
       <div class="prompt">
         <pre><code id="agent-prompt">Read https://keyshroud.dev/install.md and set up keyshroud for me.</code></pre>
         <button type="button" class="copy" data-copy-from="agent-prompt">Copy</button>
       </div>
     </div>
+    <div class="steps">
+      <div class="step">
+        <h3>The agent installs it</h3>
+        <p>It checks Node.js, installs the <code>keyshroud</code> CLI, adds the plugin or skill for itself and runs <code>keyshroud doctor</code>. It asks before it installs Node.js.</p>
+      </div>
+      <div class="step">
+        <h3>You type the secrets</h3>
+        <p>When a key is needed the agent runs <code>keyshroud add</code> and a hidden-input dialog opens on your desktop. Over SSH it gives you the command to run in your own terminal. Nothing is pasted into the chat.</p>
+      </div>
+      <div class="step">
+        <h3>It works with names</h3>
+        <p>From then on the agent runs <code>keyshroud run -- &lt;command&gt;</code>. The command gets the value; the agent reads <code>&lt;redacted:GH_TOKEN&gt;</code>.</p>
+      </div>
+    </div>
+    <details class="byhand" id="by-hand">
+      <summary>Or set it up by hand: three commands</summary>
+      <div class="steps">
+        <div class="step">
+          <h3>Install</h3>
+          <pre><code>npm i -g keyshroud</code></pre>
+          <p>Needs Node.js 18.19+. One CLI that agents call from their shell, plus plugins for Claude Code and pi. An MCP server covers clients without a shell.</p>
+        </div>
+        <div class="step">
+          <h3>Store a secret</h3>
+          <pre><code>keyshroud add --env GH_TOKEN \
+  --item "GitHub token"</code></pre>
+          <p>Typed into a masked prompt, or a dialog when an agent starts it. The vault&#8217;s key goes to the macOS keychain, the Linux Secret Service or Windows DPAPI. Already have a <code>.env</code>? <code>keyshroud import</code> moves it.</p>
+        </div>
+        <div class="step">
+          <h3>Use it</h3>
+          <pre><code>keyshroud run -- gh auth status</code></pre>
+          <p>The command gets the token; what it prints shows <code>&lt;redacted:GH_TOKEN&gt;</code>. In Claude Code, install the plugin: <code>/plugin marketplace add dinhkarate/keyshroud</code></p>
+        </div>
+      </div>
+    </details>
   </div>
 </section>
 
@@ -614,12 +650,12 @@ curl: (22) error: 401</div>
     <h2>Works with your agent</h2>
     <p class="sub">One vault, every coding agent you use. Setup for each is in the docs. Watch it in <a href="#demo-code">Claude Code</a> and over <a href="#demo-mcp">MCP</a>.</p>
     <div class="grid c3">
+      <a class="agent" href="/install.md"><span class="via">Setup guide</span><b>Let the agent install it</b><span><code>install.md</code> is written for agents: what to run, and what to leave to you.</span></a>
       <a class="agent" href="/docs/claude-code"><span class="via">Plugin</span><b>Claude Code</b><span>SessionStart and PostToolUse hooks mask tool results, a shell guard masks failed commands too; a skill teaches Claude the CLI.</span></a>
       <a class="agent" href="/docs/agents#pi--omp"><span class="via">Extension</span><b>pi / omp</b><span>Hydrates env before provider auth and masks every tool result, failed ones too.</span></a>
       <a class="agent" href="/docs/agents#other-agents-with-a-shell"><span class="via">Skill</span><b>Codex, OpenCode, Gemini CLI, Cursor, Cline</b><span><code>npx skills add dinhkarate/keyshroud</code>, then the agent uses the CLI.</span></a>
       <a class="agent" href="/docs/agents#mcp-clients-without-a-shell"><span class="via">MCP</span><b>Claude Desktop &amp; chat clients</b><span>One <code>mcpServers</code> entry. <code>secrets_run</code> returns masked output.</span></a>
       <a class="agent" href="/docs/cli"><span class="via">CLI</span><b>Any shell or CI</b><span><code>keyshroud run -- &lt;cmd&gt;</code> injects env and masks stdout/stderr.</span></a>
-      <a class="agent" href="/install.md"><span class="via">Setup guide</span><b>Let the agent install it</b><span><code>install.md</code> is written for agents: what to run, and what to leave to you.</span></a>
     </div>
   </div>
 </section>
@@ -738,12 +774,14 @@ curl: (22) error: 401</div>
   <div class="wrap">
     <h2>Stop pasting API keys into chat</h2>
     <p class="sub">Every key you paste lives on in the transcript, the provider&#8217;s logs and every future context window. Give your agent the name instead.</p>
-    <div class="get"><span><b>$</b>npm i -g keyshroud</span><button type="button" class="copy" data-copy="npm i -g keyshroud">Copy</button></div>
+    <p class="ask">Paste this into your coding agent:</p>
+    <div class="get say"><span>Read https://keyshroud.dev/install.md and set up keyshroud for me.</span><button type="button" class="copy" data-copy="Read https://keyshroud.dev/install.md and set up keyshroud for me.">Copy</button></div>
     <div class="cta">
-      <a class="btn primary" href="#quickstart">Get started free</a>
+      <a class="btn primary" href="#quickstart">How the setup goes</a>
       <a class="btn" href="/docs/">Read the docs</a>
     </div>
     <p class="tiny">No account · No telemetry · MIT</p>
+    <p class="star">keyshroud is free and has no ads, no account and no paid tier. If it kept one of your keys out of a transcript, <a href="https://github.com/dinhkarate/keyshroud">a star on GitHub</a> is how other people find it. &#9733;</p>
   </div>
 </section>
 
@@ -801,6 +839,12 @@ curl: (22) error: 401</div>
     catch { button.textContent = 'Select & copy'; }
     setTimeout(() => { button.textContent = 'Copy'; }, 1600);
   }));
+
+  // "Set it up by hand" opens when a link points at it.
+  const byHand = document.getElementById('by-hand');
+  const openByHand = () => { if (location.hash === '#by-hand') byHand.open = true; };
+  addEventListener('hashchange', openByHand);
+  openByHand();
 
   // The hero terminal: the same output as the command printed it and as the model read it.
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
