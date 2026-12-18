@@ -76,6 +76,9 @@ npm install -g keyshroud
 export PATH="$HOME/.local/bin:$PATH"   # new login shells add it themselves on most distros
 ```
 
+With Homebrew (macOS or Linux), `brew install dinhkarate/tap/keyshroud` installs the same
+package with Homebrew's Node.js; use it when the user prefers Homebrew or has no Node.js.
+
 `status` prints `backend=local …` on a machine that has never used keyshroud with
 Vaultwarden: secrets go to the local vault, and there is nothing else to set up.
 A line starting with `server=` means this machine already uses Vaultwarden or
@@ -237,7 +240,7 @@ vault, mention `keyshroud backup` (one file under its own passphrase) once.
 ## Updating later
 
 ```bash
-npm install -g keyshroud@latest
+npm install -g keyshroud@latest          # installed with Homebrew: brew upgrade keyshroud
 keyshroud --version
 ```
 

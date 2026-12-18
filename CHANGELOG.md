@@ -5,6 +5,10 @@ All notable changes are documented here. This project follows
 
 ## [Unreleased]
 
+### Added
+- **Homebrew**: `brew install dinhkarate/tap/keyshroud` (macOS and Linux) installs the same package
+  with Homebrew's Node.js. The tap follows the npm releases within a few hours.
+
 ## [0.16.0] - 2026-12-18
 
 ### Added

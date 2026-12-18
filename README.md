@@ -64,7 +64,7 @@ whatever the command prints is masked before the model reads it.**
 **Requirements:** Node.js ≥ 18.19. Nothing else.
 
 ```bash
-npm install -g keyshroud
+npm install -g keyshroud                # or, with Homebrew: brew install dinhkarate/tap/keyshroud
 
 # 1. Store a secret: typed into a masked prompt, never echoed.
 #    The first one creates the local vault.
