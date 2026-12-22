@@ -110,7 +110,7 @@
     "@types/node": "^26.6.12",
     "marked": "^18.4.2",
     "typebox": "^1.4.7",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "publishConfig": {
     "access": "public"
