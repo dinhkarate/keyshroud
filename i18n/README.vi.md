@@ -17,6 +17,7 @@ cần API key, trong khi mọi giá trị secret đến với model chỉ dướ
 [![CI](https://github.com/dinhkarate/keyshroud/actions/workflows/ci.yml/badge.svg)](https://github.com/dinhkarate/keyshroud/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../LICENSE)
 [![Node](https://img.shields.io/node/v/keyshroud.svg)](../package.json)
+[![dinhkarate/keyshroud MCP server](https://glama.ai/mcp/servers/dinhkarate/keyshroud/badges/score.svg)](https://glama.ai/mcp/servers/dinhkarate/keyshroud)
 
 [Bắt đầu nhanh](#bắt-đầu-nhanh) · [Secret nằm ở đâu](#secret-của-bạn-nằm-ở-đâu) · [Agent được hỗ trợ](#agent-được-hỗ-trợ) · [Quyền tối thiểu](#quyền-tối-thiểu) · [CLI](#tham-chiếu-cli) · [So sánh](#so-sánh) · [Mô hình bảo mật](#mô-hình-bảo-mật) · [Hỏi đáp](#hỏi-đáp) · [Tài liệu](#tài-liệu) · [Website](https://keyshroud.dev)
 

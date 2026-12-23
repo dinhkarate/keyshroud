@@ -17,6 +17,7 @@ keyshroud 让 Claude Code、Codex、Cursor、Cline、OpenCode、Gemini CLI、pi 
 [![CI](https://github.com/dinhkarate/keyshroud/actions/workflows/ci.yml/badge.svg)](https://github.com/dinhkarate/keyshroud/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../LICENSE)
 [![Node](https://img.shields.io/node/v/keyshroud.svg)](../package.json)
+[![dinhkarate/keyshroud MCP server](https://glama.ai/mcp/servers/dinhkarate/keyshroud/badges/score.svg)](https://glama.ai/mcp/servers/dinhkarate/keyshroud)
 
 [快速开始](#快速开始) · [密钥存储位置](#密钥存储位置) · [支持的智能体](#支持的智能体) · [最小权限](#最小权限) · [CLI](#cli-参考) · [对比](#与其他方案的比较) · [安全模型](#安全模型) · [常见问题](#常见问题) · [文档](#文档) · [网站](https://keyshroud.dev)
 

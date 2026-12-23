@@ -18,6 +18,7 @@ API キーを必要とするコマンドを実行でき、シークレットの�
 [![CI](https://github.com/dinhkarate/keyshroud/actions/workflows/ci.yml/badge.svg)](https://github.com/dinhkarate/keyshroud/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../LICENSE)
 [![Node](https://img.shields.io/node/v/keyshroud.svg)](../package.json)
+[![dinhkarate/keyshroud MCP server](https://glama.ai/mcp/servers/dinhkarate/keyshroud/badges/score.svg)](https://glama.ai/mcp/servers/dinhkarate/keyshroud)
 
 [クイックスタート](#クイックスタート) · [シークレットの保存場所](#シークレットの保存場所) · [対応エージェント](#対応エージェント) · [最小権限](#最小権限) · [CLI](#cli-リファレンス) · [比較](#他のツールとの比較) · [セキュリティモデル](#セキュリティモデル) · [FAQ](#よくある質問) · [ドキュメント](#ドキュメント) · [Web サイト](https://keyshroud.dev)
 

@@ -17,6 +17,7 @@ that need API keys, while every secret value reaches the model only as `<redacte
 [![CI](https://github.com/dinhkarate/keyshroud/actions/workflows/ci.yml/badge.svg)](https://github.com/dinhkarate/keyshroud/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/node/v/keyshroud.svg)](package.json)
+[![dinhkarate/keyshroud MCP server](https://glama.ai/mcp/servers/dinhkarate/keyshroud/badges/score.svg)](https://glama.ai/mcp/servers/dinhkarate/keyshroud)
 
 [Quickstart](#quickstart) · [Where secrets live](#where-your-secrets-live) · [Supported agents](#supported-agents) · [Least privilege](#least-privilege) · [CLI](#cli-reference) · [Compare](#how-it-compares) · [Security model](#security-model) · [FAQ](#faq) · [Docs](#documentation) · [Website](https://keyshroud.dev)
 
