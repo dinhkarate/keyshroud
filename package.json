@@ -109,14 +109,15 @@
     "@earendil-works/pi-tui": "^1.10.0",
     "@types/node": "^26.6.12",
     "marked": "^18.4.2",
-    "typebox": "^1.4.7",
-    "typescript": "^7.0.2"
+    "typebox": "^1.4.10",
+    "typescript": "^7.1.2"
   },
   "publishConfig": {
     "access": "public"
   },
   "types": "./dist/core.d.ts",
   "overrides": {
-    "minimatch": "^11.0.10"
+    "minimatch": "^11.0.10",
+    "semver": "^7.8.6"
   }
 }
