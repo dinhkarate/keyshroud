@@ -17,7 +17,20 @@ All notable changes are documented here. This project follows
 
 ### Changed
 - `keyshroud` without a command prints its usage and exits 0 (it was 2).
+- Windows: `link-cli` says that it is for macOS and Linux; the link it made there started nothing.
 - Development dependencies and the CI actions are up to date (TypeScript 7.1.2, typebox 1.4.10).
+
+### Fixed
+- **Windows: commands that open the local vault took 12 s and more** where PowerShell has no module
+  cache yet, as on a new account or machine. They take a quarter of a second now.
+- **Windows: the `apiKeyHelper` that `claude-setup` writes works.** Claude Code runs it with `cmd.exe`,
+  which does not know the single quotes it was written with. Run `claude-setup --force` once to
+  replace the old line.
+- Windows: a value that looks like a path (`/abc+def/==`) reaches the programs that a Git Bash under
+  `keyshroud run` starts as it is, and is masked in their output. Git Bash rewrote it.
+- Windows: `dialog terminal` works for a user name with letters outside ASCII, and the command shown in
+  the dialog can be pasted into `cmd.exe`. The dialog no longer speaks of a "Mac password" there.
+- An MCP `initialize` request that fails gets an error answer; the client waited for one.
 
 ## [0.16.1] - 2026-12-18
 

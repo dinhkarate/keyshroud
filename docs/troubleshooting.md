@@ -24,7 +24,7 @@ A line that says `status=locked` or `resolved=no` is the place to look.
 | `keyshroud: unresolved (names only): NAME (The local vault is locked: …)` | The vault could not be opened, so the command ran without that variable | See the next section |
 | `Secret unresolved: NAME (…)` from `run --only NAME` (exit `3` or `4`) | The name you asked for did not resolve, so the command was not run: `3` when the vault could not be unlocked, `4` otherwise | The reason is in the brackets; fix it and run the command again |
 | `Ambiguous vault item name: NAME` (exit `4`) | Two items share that name | Rename one of them in the vault |
-| `node: FILE: not found` (exit `9`) | The file was named with `--env-file`, and Node.js 20.6 or later read that flag itself before keyshroud started | Use `--refs FILE`, and check the path |
+| `node: FILE: not found`, or `…keyshroud.exe: FILE: not found` (exit `9`) | The file was named with `--env-file`, and Node.js 20.6 or later read that flag itself before keyshroud started | Use `--refs FILE`, and check the path |
 
 ## The vault is locked
 
@@ -56,7 +56,7 @@ Check these in order:
 1. **The command was run with `--no-mask`, or with keyshroud before 0.13 on a terminal.** `--no-mask`
    hands the terminal to the command and masks nothing. Before 0.13, `keyshroud run` masked only when
    its output was not a terminal, and Gemini CLI, Cline and other agents that run commands on a
-   pseudo-terminal got the values as they were: update with `npm i -g keyshroud@latest`.
+   pseudo-terminal got the values as they were: update keyshroud (`npm i -g keyshroud@latest`).
 2. **The command failed, in Claude Code, and the guard is off.** Claude Code's hook cannot rewrite the
    output of a failed command. Run secret-using commands through `keyshroud run`, or turn on
    [the guard](claude-code.md#the-guard-failed-commands-masked-too): `keyshroud claude-guard`.

@@ -218,8 +218,9 @@ your sign-in to a source may read (keep a Vault token&#39;s policy, or the machi
 narrow as the work needs), so read a cloned repo&#39;s <code>.env.refs</code> before running <code>--refs</code> with it.</li>
 <li><code>run --env-file F</code>, the older spelling of <code>--refs F</code>, still works, but Node.js 20.6 and later reads
 a file named that way itself, before keyshroud starts: a <code>NODE_OPTIONS</code> line in it is applied to
-keyshroud&#39;s own process, and keyshroud&#39;s refusal comes too late. Use <code>--refs</code>, which Node.js does
-not know, with any file you did not write.</li>
+keyshroud&#39;s own process, and keyshroud&#39;s refusal comes too late (the Windows installer&#39;s
+<code>keyshroud.exe</code> takes no <code>NODE_OPTIONS</code>). Use <code>--refs</code>, which Node.js does not know, with any file
+you did not write.</li>
 <li><code>import</code> decides what is secret by heuristics and keeps everything else as a literal; check its plan
 before committing <code>.env.refs</code>.</li>
 </ul>

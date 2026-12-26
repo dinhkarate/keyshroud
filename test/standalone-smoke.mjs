@@ -14,7 +14,8 @@ const MARK = randomBytes(8).toString("hex");
 const SYS = process.env.SystemRoot ?? "C:\\Windows";
 const SYSTEM32 = join(SYS, "System32");
 const VALUE = "smoke-FAKE-value-0123456789abcdef";
-const SHA = createHash("sha256").update(VALUE).digest("hex");
+const sha256 = (text) => createHash("sha256").update(text).digest("hex");
+const SHA = sha256(VALUE);
 const MASK = "<redacted:SMOKE_SECRET>";
 // An empty local vault under a fake passphrase (made once by `keyshroud unlock`), so that
 // `unlock --stdin` opens a session without a terminal.
@@ -23,7 +24,8 @@ const VAULT = { v: 1, kind: "keyshroud-vault", id: "0e4a30c13e63bbbc", key: { ty
 
 const CHILD = join(ROOT, "child.cjs");
 fs.writeFileSync(CHILD, `const v = process.env.SMOKE_SECRET || "", [mode, code] = process.argv.slice(2);
-if (mode === "stdin") { let s = ""; process.stdin.on("data", (c) => { s += c; }).on("end", () => console.log("stdin=" + s)); }
+if (mode === "sha") console.log("sha=" + require("crypto").createHash("sha256").update(process.env[code] || "").digest("hex"));
+else if (mode === "stdin") { let s = ""; process.stdin.on("data", (c) => { s += c; }).on("end", () => console.log("stdin=" + s)); }
 else { console.log("value=" + v); console.error("err=" + v); console.log("sha=" + require("crypto").createHash("sha256").update(v).digest("hex")); process.exitCode = Number(code || 0); }
 `);
 // PATH without Node.js: nothing at all on Windows but System32, an empty directory elsewhere.
@@ -106,6 +108,17 @@ await check("no arguments: usage, exit 0", async () => {
 await check("unknown command: exit 2", async () => {
   const result = await ks(sandbox(), ["no-such-command"]);
   ok(result.code === 2, `exit ${result.code}, not 2`);
+});
+
+await check("copied alone, without the files beside it: --version and mcp answer", async () => {
+  const box = sandbox();
+  const alone = join(box.dir, "alone", WIN ? "keyshroud.exe" : "keyshroud");
+  fs.mkdirSync(dirname(alone));
+  fs.copyFileSync(EXE, alone);
+  const printed = await run(alone, ["--version"], box);
+  ok(printed.code === 0 && printed.stdout.trim() === version(), `--version ended with ${printed.code}`);
+  const served = await run(alone, ["mcp"], box, `${JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {} } })}\n`);
+  ok(served.code === 0 && JSON.parse(served.stdout).result.serverInfo.version === version(), "mcp did not answer initialize");
 });
 
 // The vault of the checks below: DPAPI on Windows (the default there), the passphrase vault elsewhere.
@@ -228,7 +241,24 @@ await check("hook claude session-start names the secret; post-tool-use masks it"
   ok(JSON.parse(after.stdout).hookSpecificOutput.updatedToolOutput.stdout === `got ${MASK}`, "the tool result is not masked");
 });
 
+await check("claude-setup writes a helper that Claude Code's shell can run", async () => {
+  const settings = join(main.dir, "settings.json");
+  await good(main, ["claude-setup", "--item", "Smoke item", "--settings", settings]);
+  const helper = JSON.parse(fs.readFileSync(settings, "utf8")).apiKeyHelper;
+  // As Node.js runs a command with `shell: true`: cmd.exe on Windows, /bin/sh elsewhere.
+  const got = WIN ? await run(join(SYSTEM32, "cmd.exe"), ["/d", "/s", "/c", `"${helper}"`], main, "", { windowsVerbatimArguments: true }) : await run("/bin/sh", ["-c", helper], main);
+  ok(got.code === 0 && got.stdout.trim() === VALUE, `the helper ended with ${got.code}, or gave another value: ${helper}`);
+});
+
 const bash = join(process.env.ProgramFiles ?? "C:\\Program Files", "Git", "bin", "bash.exe");
+await check("Git Bash started by run hands a value that looks like a path on unchanged", async () => {
+  if (!WIN) return "skip: Windows only";
+  if (!fs.existsSync(bash)) return `skip: ${bash} not found`;
+  const value = "/smoke+FAKE/0123456789abcdef/==";
+  await good(main, ["add", "--env", "SMOKE_PATHLIKE", "--item", "Smoke pathlike", "--stdin"], value);
+  const result = await good(main, ["run", "--", bash, "--noprofile", "--norc", "-c", '"$0" "$1" sha SMOKE_PATHLIKE', process.execPath, CHILD]);
+  ok(result.stdout.includes(`sha=${sha256(value)}`), "the program that Git Bash started got another value");
+});
 const shells = [
   ["cmd.exe", join(SYSTEM32, "cmd.exe"), (line) => ["/d", "/c", line]],
   ["powershell.exe", join(SYSTEM32, "WindowsPowerShell", "v1.0", "powershell.exe"), (line) => ["-NoProfile", "-NonInteractive", "-Command", line]],

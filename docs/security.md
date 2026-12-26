@@ -126,8 +126,9 @@ the file off the machines agents work on.
   narrow as the work needs), so read a cloned repo's `.env.refs` before running `--refs` with it.
 - `run --env-file F`, the older spelling of `--refs F`, still works, but Node.js 20.6 and later reads
   a file named that way itself, before keyshroud starts: a `NODE_OPTIONS` line in it is applied to
-  keyshroud's own process, and keyshroud's refusal comes too late. Use `--refs`, which Node.js does
-  not know, with any file you did not write.
+  keyshroud's own process, and keyshroud's refusal comes too late (the Windows installer's
+  `keyshroud.exe` takes no `NODE_OPTIONS`). Use `--refs`, which Node.js does not know, with any file
+  you did not write.
 - `import` decides what is secret by heuristics and keeps everything else as a literal; check its plan
   before committing `.env.refs`.
 

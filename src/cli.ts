@@ -143,7 +143,7 @@ async function terminalWindow(file: string | undefined): Promise<void> {
   await rm(file, { force: true });
   if (!core.TERMINAL_COMMANDS.includes(request.argv[0])) fail(`Not a command for a terminal window: ${shown(String(request.argv[0]))}`, 2);
   await writeFile(`${base}.pid`, `${process.pid}\n`, { mode: 0o600 });
-  const words = request.argv.filter((arg, index, all) => arg !== "--notes" && all[index - 1] !== "--notes").map((arg) => /^[\w@%+=:,./-]+$/.test(arg) ? arg : shellQuote(arg));
+  const words = request.argv.filter((arg, index, all) => arg !== "--notes" && all[index - 1] !== "--notes").map((arg) => /^[\w@%+=:,./-]+$/.test(arg) ? arg : core.shownQuote(arg));
   console.log(`${BRAND.name}: asked from ${shown(request.from)}\nThis window runs the command below; what you type here goes to ${BRAND.name} only.\n\n$ ${shown([BRAND.bin, ...words].join(" "))}\n`);
   const code = await new Promise<number>((done) => {
     const child = spawn(...core.selfCommand(request.argv), {
@@ -167,7 +167,7 @@ async function readSecret(args: string[], prompt: string, itemName: string, envN
   // The command as it was given, for the person to run in a terminal instead.
   // Without --notes: its text is the caller's own words, and would be shown in the window.
   const given = process.argv.slice(2).filter((arg, index, all) => arg !== "--dialog" && arg !== "--notes" && all[index - 1] !== "--notes");
-  const command = [BRAND.bin, ...given.map((arg) => /^[\w@%+=:,./-]+$/.test(arg) ? arg : shellQuote(arg))].join(" ");
+  const command = [BRAND.bin, ...given.map((arg) => /^[\w@%+=:,./-]+$/.test(arg) ? arg : core.shownQuote(arg))].join(" ");
   const value = await core.readSecretFromDialog({ itemName, envName, command });
   if (value) return value;
   if (value === "") throw new Error("Empty secret");
@@ -788,8 +788,8 @@ async function listCommand(args: string[]): Promise<void> {
 async function apiKeyHelperItem(): Promise<{ backend: core.BackendName; name: string } | null> {
   try {
     const settings = JSON.parse(await readFile(join(homedir(), ".claude", "settings.json"), "utf8")) as Record<string, unknown>;
-    const match = typeof settings.apiKeyHelper === "string" ? / api-key --item '((?:[^']|'\\'')*)'$/.exec(settings.apiKeyHelper) : null;
-    return match ? await core.parseItemArg(match[1].replaceAll("'\\''", "'")) : null;
+    const match = typeof settings.apiKeyHelper === "string" ? / api-key --item (?:'((?:[^']|'\\'')*)'|"([^"]*)")$/.exec(settings.apiKeyHelper) : null;
+    return match ? await core.parseItemArg(match[1]?.replaceAll("'\\''", "'") ?? match[2]) : null;
   } catch { return null; }
 }
 
@@ -1092,8 +1092,7 @@ async function main(): Promise<void> {
   }
   if (!command || command === "--help" || command === "-h" || command === "help") { console.log(usage); return; }
   if (command === "--version" || command === "-v") {
-    const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
-    console.log(pkg.version); return;
+    console.log(await core.ownVersion()); return;
   }
   try {
     if (command === "status") {
@@ -1280,6 +1279,7 @@ async function main(): Promise<void> {
     }
     if (command === "link-cli") {
       requireKnownFlags(args, ["--dir"], ["--force"]);
+      if (process.platform === "win32") fail(`link-cli is for macOS and Linux: on Windows, npm and the installer put ${BRAND.bin} on PATH themselves (open a new terminal)`, 2);
       const dir = resolve(valueAfter(args, "--dir") ?? join(homedir(), ".local", "bin")); const destination = join(dir, BRAND.bin);
       await mkdir(dir, { recursive: true }); const source = fileURLToPath(import.meta.url);
       try {
@@ -1294,10 +1294,13 @@ async function main(): Promise<void> {
       const itemName = valueAfter(args, "--item"); if (!itemName) fail(usage, 2);
       const settingsPath = resolve(valueAfter(args, "--settings") ?? join(homedir(), ".claude", "settings.json"));
       const ttl = valueAfter(args, "--ttl-ms"); if (ttl && !/^\d+$/.test(ttl)) fail(usage, 2);
+      const self = core.STANDALONE ? [process.execPath] : [process.execPath, fileURLToPath(import.meta.url)];
+      // Claude Code runs the helper with /bin/sh, on Windows with cmd.exe: that knows double quotes only, and none that hold for these.
+      const quote = (word: string) => process.platform === "win32" ? `"${word}"` : shellQuote(word);
+      if (process.platform === "win32" && [...self, itemName].some((word) => /["%\r\n]|\\$/.test(word))) fail(`claude-setup: Claude Code runs the helper with cmd.exe, which cannot be given a path or an item name with " or %, or with \\ at its end`, 2);
       const changed = await changeSettings(settingsPath, (settings) => {
         if (settings.apiKeyHelper && !args.includes("--force")) return false;
-        const self = core.STANDALONE ? [process.execPath] : [process.execPath, fileURLToPath(import.meta.url)];
-        settings.apiKeyHelper = `${self.map(shellQuote).join(" ")} api-key --item ${shellQuote(itemName)}`;
+        settings.apiKeyHelper = `${self.map(quote).join(" ")} api-key --item ${quote(itemName)}`;
         if (ttl) settings.env = { ...(settings.env as Record<string, unknown> ?? {}), CLAUDE_CODE_API_KEY_HELPER_TTL_MS: ttl };
         return true;
       });
@@ -1310,7 +1313,7 @@ async function main(): Promise<void> {
       const choice = await core.backendInfo();
       if (choice.backend === "local") { await localDoctor(choice.reason); return; }
       try { await core.ensureSession(); } catch {}
-      const s = await core.getStatus(); console.log(`bw login=${core.OWN_BW_LOGIN ? `own agent account (${core.OWN_BW_DIR})` : `shared with your personal bw (run: ${BRAND.bin} setup)`}`); console.log(`bw version=${s.version ?? "missing (install @bitwarden/cli)"}`); console.log(`bw server=${s.serverUrl ?? "unconfigured (run: bw config server <url>)"}`); console.log(`session=${s.status}`);
+      const s = await core.getStatus(); console.log(`bw login=${core.OWN_BW_LOGIN ? `own agent account (${core.OWN_BW_DIR})` : `shared with your personal bw (run: ${BRAND.bin} setup)`}`); console.log(`bw version=${s.version ?? "missing (install @bitwarden/cli with npm, or Bitwarden's own bw)"}`); console.log(`bw server=${s.serverUrl ?? "unconfigured (run: bw config server <url>)"}`); console.log(`session=${s.status}`);
       const session = await core.readSession();
       if (session) console.log(`session expires=${session.expiresAt === null ? "never (unattended)" : new Date(session.expiresAt).toISOString()}`);
       const source = await core.storedMasterSource();

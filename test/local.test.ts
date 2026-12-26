@@ -1127,10 +1127,12 @@ test("list shows names and wiring; rm is a dry run until --yes, then deletes and
   assert.equal((await runCli(box, ["rm", "--item", "missing"])).code, 4);
 
   await mkdir(join(box.env.HOME, ".claude"), { recursive: true });
-  await writeFile(join(box.env.HOME, ".claude", "settings.json"), JSON.stringify({ apiKeyHelper: "'node' '/x/cli.js' api-key --item 'B'" }));
-  const helper = await runCli(box, ["rm", "--item", "B", "--yes"]);
-  assert.equal(helper.code, 5);
-  assert.match(helper.stderr, /apiKeyHelper uses keyshroud:\/\/B/);
+  for (const line of ["'node' '/x/cli.js' api-key --item 'B'", '"C:\\\\x\\\\keyshroud.exe" api-key --item "B"']) {
+    await writeFile(join(box.env.HOME, ".claude", "settings.json"), JSON.stringify({ apiKeyHelper: line }));
+    const helper = await runCli(box, ["rm", "--item", "B", "--yes"]);
+    assert.equal(helper.code, 5);
+    assert.match(helper.stderr, /apiKeyHelper uses keyshroud:\/\/B/);
+  }
 
   const agent = await runCli(box, ["rm", "--item", "A", "--yes"], undefined, { FAKE_DIALOG_CANCEL: "1" });
   if (process.platform === "darwin") { assert.equal(agent.code, 3); assert.match(agent.stderr, /Touch ID was not approved; nothing was removed/); }
@@ -1253,6 +1255,32 @@ test("the vault-password check: no bw program has nothing to ask, a bw that cann
   const broken = await add(box, "B_TOKEN", "Item B", "value-bbbb-2222", env);
   assert.notEqual(broken.code, 0);
   assert.match(broken.stderr, /Could not check this value against the master password of the bw vault/);
+});
+
+// Windows differs in these; the platform's name is all that is changed here. What really runs there is
+// in test/standalone-smoke.mjs.
+test("Windows: the apiKeyHelper is quoted for cmd.exe, shown commands with double quotes, and Git Bash leaves injected values alone", { skip: process.platform === "win32" }, async () => {
+  const box = await blank();
+  const settings = join(box.env.HOME, ".claude", "settings.json");
+  const cli = (...argv: string[]) => runScript(box, `
+    Object.defineProperty(process, "platform", { value: "win32" });
+    process.exit = (code) => { console.log("exit " + code); throw new Error("exit"); };
+    process.argv = [process.argv[0], "cli", ...${JSON.stringify(argv)}];
+    await import(${JSON.stringify(new URL("../src/cli.ts", import.meta.url).href)});
+  `);
+  await cli("claude-setup", "--item", "Bob's key");
+  assert.match(JSON.parse(await readFile(settings, "utf8")).apiKeyHelper, /^"[^"]+" "[^"]+cli\.ts" api-key --item "Bob's key"$/);
+  for (const item of ['a "b"', "100%", "ends in \\"]) assert.match(await cli("claude-setup", "--force", "--item", item), /^exit 2\n/);
+  assert.match(JSON.parse(await readFile(settings, "utf8")).apiKeyHelper, /"Bob's key"$/);
+  assert.match(await cli("link-cli"), /^exit 2\n/);
+
+  const seen = JSON.parse(await runScript(box, `
+    Object.defineProperty(process, "platform", { value: "win32" });
+    process.env.MSYS2_ENV_CONV_EXCL = "MINE";
+    const core = await import(${JSON.stringify(new URL("../src/core.ts", import.meta.url).href)});
+    console.log(JSON.stringify([core.childEnv({ A_TOKEN: "/a/", B_TOKEN: "b" }).MSYS2_ENV_CONV_EXCL, core.childEnv().MSYS2_ENV_CONV_EXCL, ...["two words", "Bob's", "$HOME x", "50%"].map(core.shownQuote)]));
+  `));
+  assert.deepEqual(seen, ["MINE;A_TOKEN=;B_TOKEN=", "MINE", '"two words"', `"Bob's"`, "'$HOME x'", "'50%'"]);
 });
 
 // Claude Code's settings have no lock of their own: keyshroud's writers share one, and what a

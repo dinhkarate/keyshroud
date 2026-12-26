@@ -7,7 +7,7 @@ import { appendFile, chmod, lstat, mkdir, mkdtemp, open, readdir, readFile, real
 import { homedir } from "node:os";
 import { basename, delimiter, join, dirname, resolve as absolutePath, sep } from "node:path";
 import process from "node:process";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { BRAND } from "./brand.ts";
 import { buildRedactIndex, type RedactIndex } from "./redact.ts";
@@ -80,8 +80,19 @@ interface ExecResult { stdout: string; stderr: string }
 // The Windows installer's keyshroud.exe holds this code and a Node in one file
 // (scripts/build-standalone.mjs). Every module has the executable's own URL there, so files are
 // looked up beside it; it starts itself without a script, and is no Node for other scripts.
-export const STANDALONE = fileURLToPath(import.meta.url) === process.execPath;
-const UPDATE = STANDALONE ? "run its new installer" : `npm i -g ${BRAND.bin}@latest`;
+export const STANDALONE = import.meta.url === pathToFileURL(process.execPath).href;
+const UPDATE = STANDALONE ? `run the new installer from ${BRAND.installers}` : `npm i -g ${BRAND.bin}@latest`;
+// In the standalone executable only, which may have been copied without its package.json.
+declare const __version: string | undefined;
+export async function ownVersion(): Promise<string> {
+  if (typeof __version === "string") return __version;
+  return (JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
+}
+// One word of a command line that is shown to a person. Windows: double quotes, which cmd.exe (it knows
+// no others), PowerShell and Git Bash all take, unless the word holds what one of them would expand.
+export function shownQuote(value: string): string {
+  return process.platform === "win32" && !/["%$`]|\\$/.test(value) ? `"${value}"` : `'${value.replaceAll("'", "'\\''")}'`;
+}
 
 // Windows: execFile and spawn run only .exe/.com files. npm puts CLIs (bw, npm,
 // npx, ...) on PATH as .cmd shims: run the shim's script with this Node (the
@@ -283,6 +294,9 @@ export function childEnv(extra: Record<string, string> = {}, drop: string[] = []
   const env: Record<string, string> = {};
   for (const [name, value] of Object.entries(process.env)) if (value !== undefined && !left.has(fold(name))) env[name] = value;
   for (const [name, value] of injected) env[name] = value;
+  // A shell of Git for Windows rewrites what looks like a path in the environment of the programs it
+  // starts (`/abc+def/==` too): the value would be wrong there, and no longer the one that is masked.
+  if (process.platform === "win32" && injected.length) env.MSYS2_ENV_CONV_EXCL = [env.MSYS2_ENV_CONV_EXCL, ...injected.map(([name]) => `${name}=`)].filter(Boolean).join(";");
   return env;
 }
 
@@ -923,7 +937,7 @@ async function unlocksVault(secret: string, keep = true): Promise<"yes" | "no" |
     if ((error as { spawnCode?: string }).spawnCode === "ENOENT" && nowhereOnPath("bw")) return "no";
     const message = error instanceof Error ? error.message : "";
     // What bw said, without what Node adds about itself around it.
-    const said = message.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !/^\(node:\d+\) |^\(Use `node --trace-/.test(line)).join("\n");
+    const said = message.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !/^\(node:\d+\) |^\(Use `[^`]* --trace-/.test(line)).join("\n");
     return /Invalid master password|decryption operation failed/i.test(message) || /^You are not logged in\.?$/i.test(said) ? "no" : "unknown";
   }
   if (!token) return "unknown";
@@ -1797,18 +1811,21 @@ export async function runInTerminal(argv: string[]): Promise<{ code: number; out
   // cmd.exe has no quoting that holds for these.
   if (process.platform === "win32" && words.some((word) => /["%^&\r\n]/.test(word))) return null;
   const line = words.map(quote).join(" ");
+  // cmd.exe reads a script in the console's code page, where a user name such as "Đình" is not what was
+  // written: the script is ASCII, and the paths come from the environment and from its own name.
+  const self = words.slice(0, -2).map(quote).join(" ");
   const clean = () => Promise.all(["json", "command", "cmd", "pid", "out", "code"].map((ext) => rm(`${base}.${ext}`, { force: true })));
   return withDialogLock(async () => {
     try {
       // Settings of this process that a window started by the desktop would not have.
       const env = Object.fromEntries(["CONFIG_DIR", "BACKEND", "VAULT_KEY"].flatMap((name) => { const value = setting(name); return value ? [[`${P}_${name}`, value]] : []; }));
       await writePrivateFile(`${base}.json`, JSON.stringify({ argv, from: await askedFrom(), cwd: process.cwd(), env }));
-      await writePrivateFile(script, process.platform === "win32" ? `@echo off\r\n${line}\r\npause\r\n` : `#!/bin/sh\nexec ${line}\n`);
+      await writePrivateFile(script, process.platform === "win32" ? `@echo off\r\n%${P}_SELF% _terminal "%~dpn0.json"\r\npause\r\n` : `#!/bin/sh\nexec ${line}\n`);
       if (process.platform !== "win32") await chmod(script, 0o700);
       let opened = false;
       for (const [command, args] of openers) {
         const started = await new Promise<boolean>((resolve) => {
-          const child = spawn(command, args, { detached: true, stdio: "ignore", env: childEnv(), windowsVerbatimArguments: true });
+          const child = spawn(command, args, { detached: true, stdio: "ignore", env: childEnv(process.platform === "win32" ? { [`${P}_SELF`]: self } : {}), windowsVerbatimArguments: true });
           child.once("error", () => resolve(false));
           child.once("spawn", () => { child.unref(); resolve(true); });
         });

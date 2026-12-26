@@ -54,7 +54,7 @@ try {
   // a program that starts it by a \\?\ path (some do) gives it that form of its own path.
   const bundle = await build({
     entryPoints: [join(from, "dist", "cli.js")], bundle: true, write: false, platform: "node", format: "cjs",
-    target: `node${process.versions.node}`, logLevel: "warning", define: { "import.meta.url": "__executableUrl" },
+    target: `node${process.versions.node}`, logLevel: "warning", define: { "import.meta.url": "__executableUrl", __version: JSON.stringify(pkg.version) },
     banner: { js: [
       String.raw`process.execPath = require("node:fs").realpathSync(process.execPath.replace(/^\\\\\?\\(UNC\\)?/, (_, unc) => unc ? "\\\\" : ""));`,
       `const __executableUrl = require("node:url").pathToFileURL(process.execPath).href;`,

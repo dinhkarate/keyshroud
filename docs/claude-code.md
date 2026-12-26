@@ -29,8 +29,8 @@ Claude uses the CLI from its Bash tool, so the plugin adds no MCP server (since
 0.6.1). To add one anyway: `claude mcp add keyshroud -- keyshroud mcp`.
 
 The plugin calls `keyshroud` from `PATH`. If Claude Code is launched from a GUI
-that doesn't see your npm/nvm bin directory, run `keyshroud link-cli` (links it
-into `~/.local/bin`) and make sure that directory is on the GUI's `PATH`.
+that doesn't see your npm/nvm bin directory (macOS, Linux), run `keyshroud link-cli`
+(links it into `~/.local/bin`) and make sure that directory is on the GUI's `PATH`.
 
 To give Bash commands the secrets as env vars, start Claude through keyshroud:
 

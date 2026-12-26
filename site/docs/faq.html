@@ -164,9 +164,10 @@ PowerShell window, and sessions end after 30 minutes like elsewhere. Files in
 by <code>0600</code>. One gap: over an SSH session with a terminal (<code>ssh -t</code>), Windows ends the lock timer when the
 SSH session closes, so that session ends on the next keyshroud call instead. There is no keychain support
 for the Vaultwarden master password on Windows: keyshroud asks for it (<code>migrate</code> too, in a terminal;
-it is not tested there). pi <code>auth.json</code> entries of the <code>!command</code> form and the <code>apiKeyHelper</code> that
-<code>claude-setup</code> writes need <code>/bin/sh</code>: for those, run keyshroud and the agent inside WSL (Git Bash beside
-a native Windows Node is not enough).
+it is not tested there). pi <code>auth.json</code> entries of the <code>!command</code> form need <code>/bin/sh</code>: for those, run
+keyshroud and the agent inside WSL (Git Bash beside a native Windows Node is not enough).
+<code>keyshroud.exe</code> does not read <code>NODE_OPTIONS</code>: where a company proxy signs with its own certificate and
+keyshroud has to reach Vault or Infisical through it, set <code>NODE_USE_SYSTEM_CA=1</code>.
 DPAPI may be refused over SSH with a key (<code>Access is denied</code>): such a login carries no Windows
 password. keyshroud says so; run the command in the desktop or RDP session, or give a machine used only
 over SSH a passphrase vault (<code>keyshroud rekey --to passphrase</code>).</p>

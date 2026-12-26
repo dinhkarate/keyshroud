@@ -7,4 +7,5 @@ export const BRAND = {
   configDirName: "keyshroud",
   // Scheme of a local vault reference (keyshroud://Item); local:// is still read.
   refScheme: "keyshroud",
+  installers: "https://github.com/dinhkarate/keyshroud-packages/releases/latest",
 } as const;

@@ -42,6 +42,11 @@ their OS:
 | Linux (glibc: Debian, Ubuntu, Fedora, RHEL, Arch, …) | The official build in `~/.local`, below: no sudo, about 30 MB, and `npm install -g` needs no sudo either |
 | Alpine | `sudo apk add nodejs npm` |
 
+A Windows user who would rather not have Node.js can take the installer from
+<https://github.com/dinhkarate/keyshroud-packages/releases/latest> instead (x64; for this user only, no
+administrator rights): ask the user to run it and to open a new terminal, then go on with
+`keyshroud --version` in step 2. The Bitwarden CLI and `npx skills` still need Node.js.
+
 ```bash
 arch=$(uname -m | sed 's/x86_64/x64/; s/aarch64/arm64/')
 v=$(curl -fsSL https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt | grep -o "node-v[0-9.]*-linux-$arch.tar.xz" | head -1)
@@ -248,6 +253,9 @@ vault, mention `keyshroud backup` (one file under its own passphrase) once.
 npm install -g keyshroud@latest          # installed with Homebrew: brew upgrade keyshroud
 keyshroud --version
 ```
+
+Update it the way it was installed: npm would put a second keyshroud beside one from the Windows
+installer (`%LOCALAPPDATA%\Programs\keyshroud`), which is updated by running the new installer.
 
 Then the agent's own copy: Claude Code `claude plugin marketplace update keyshroud` and
 `claude plugin update keyshroud@keyshroud` (restart it afterwards); pi `pi update npm:keyshroud`;

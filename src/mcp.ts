@@ -59,7 +59,6 @@ const TOOLS = [
 
 type Json = Record<string, unknown>;
 function text(value: string, isError = false): Json { return { content: [{ type: "text", text: value }], ...(isError ? { isError: true } : {}) }; }
-function shellQuote(value: string): string { return `'${value.replaceAll("'", "'\\''")}'`; }
 
 // The wired names of the project in `cwd` (see core.projectScope; the server's own directory
 // without one), and what an env file names.
@@ -203,7 +202,7 @@ async function callTool(name: string, args: Json): Promise<Json> {
       await core.openBackend(backend, { prompt: true });
       if (backend === "local") await core.prepareLocalVault();
       if ((await core.findItems(itemName, backend)).some((item) => item.name.toLowerCase() === itemName.toLowerCase())) return text(`Vault item already exists: ${itemName}`, true);
-      const secret = await core.readSecretFromDialog({ itemName, envName, command: `${BRAND.bin} add --env ${envName} --item ${shellQuote(itemName)}` });
+      const secret = await core.readSecretFromDialog({ itemName, envName, command: `${BRAND.bin} add --env ${envName} --item ${core.shownQuote(itemName)}` });
       if (secret === "") return text("The user saved an empty value; nothing was stored.", true);
       if (secret !== null) {
         const { created } = await core.createSecretItem({ itemName, secret, envName, notes, backend });
@@ -211,7 +210,7 @@ async function callTool(name: string, args: Json): Promise<Json> {
         const conflicts: string[] = [];
         for (const path of core.wiringTargets()) if (!(await core.writeAuthEntry(path, envName, reference)).ok) conflicts.push(path);
         await core.refreshRedactIndex();
-        if (conflicts.length) return text(`created item=${itemName}, but ${envName} is already wired to another secret in ${conflicts.join(", ")} and was left unchanged. Ask the user before running \`${BRAND.bin} wire --env ${envName} --item ${shellQuote(itemName)} --force\`.`, true);
+        if (conflicts.length) return text(`created item=${itemName}, but ${envName} is already wired to another secret in ${conflicts.join(", ")} and was left unchanged. Ask the user before running \`${BRAND.bin} wire --env ${envName} --item ${core.shownQuote(itemName)} --force\`.`, true);
         const verified = (await core.resolveShellValue(reference)) !== null;
         return text(`${created ? `${created}\n` : ""}The user entered the value in a ${BRAND.name} dialog. created item=${itemName} env=${envName} verified=${verified ? "yes" : "no"}. Use secrets_run with $${envName}.`);
       }
@@ -219,8 +218,8 @@ async function callTool(name: string, args: Json): Promise<Json> {
       const message = error instanceof Error ? error.message : String(error);
       return text(message === "Cancelled" ? "The user cancelled the dialog; nothing was stored." : message, true);
     }
-    const purpose = notes ? ` --notes ${shellQuote(notes)}` : "";
-    return text(`No dialog can be shown here. Ask the user to run this in their own terminal (the value is entered in a masked prompt; it must never be pasted into the chat):\n\n  ${BRAND.bin} add --env ${envName} --item ${shellQuote(itemName)}${purpose}\n\nAfter it reports verified=yes, use secrets_run with $${envName}.`);
+    const purpose = notes ? ` --notes ${core.shownQuote(notes)}` : "";
+    return text(`No dialog can be shown here. Ask the user to run this in their own terminal (the value is entered in a masked prompt; it must never be pasted into the chat):\n\n  ${BRAND.bin} add --env ${envName} --item ${core.shownQuote(itemName)}${purpose}\n\nAfter it reports verified=yes, use secrets_run with $${envName}.`);
   }
   if (name === "vault_status") {
     if ((await core.defaultBackend()) === "local") {
@@ -246,11 +245,10 @@ async function handle(message: Json): Promise<Json | null> {
   const reply = (result: Json) => ({ jsonrpc: "2.0", id, result });
   if (method === "initialize") {
     const requested = String(params.protocolVersion ?? "");
-    const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
     return reply({
       protocolVersion: SUPPORTED_VERSIONS.includes(requested) ? requested : SUPPORTED_VERSIONS[0],
       capabilities: { tools: {} },
-      serverInfo: { name: BRAND.name, version: pkg.version },
+      serverInfo: { name: BRAND.name, version: await core.ownVersion() },
       instructions: `Secrets live in the user's ${(await core.defaultBackend()) === "local" ? `local ${BRAND.name} vault` : "Vaultwarden"}. Use secrets_run to run commands that need them; values are masked as <redacted:NAME>. Never ask the user to paste a secret into the chat; use secrets_request.`,
     });
   }
@@ -338,8 +336,8 @@ export async function serveMcp(): Promise<void> {
       continue;
     }
     if (message.method === "initialize") initParams = (message.params ?? undefined) as Json | undefined;
-    const isRequest = message.id !== undefined && message.id !== null && message.method !== "initialize";
-    const task = (isRequest ? forward(line, message) : Promise.resolve(false))
+    const isRequest = message.id !== undefined && message.id !== null;
+    const task = (isRequest && message.method !== "initialize" ? forward(line, message) : Promise.resolve(false))
       .then(async (forwarded) => { if (forwarded) return; const response = await handle(message); if (response) process.stdout.write(`${JSON.stringify(response)}\n`); })
       // One request that fails does not end the server.
       .catch(() => { if (isRequest) process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", id: message.id, error: { code: -32603, message: "Internal error" } })}\n`); });
