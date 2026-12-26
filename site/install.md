@@ -45,7 +45,8 @@ their OS:
 A Windows user who would rather not have Node.js can take the installer from
 <https://github.com/dinhkarate/keyshroud-packages/releases/latest> instead (x64; for this user only, no
 administrator rights): ask the user to run it and to open a new terminal, then go on with
-`keyshroud --version` in step 2. The Bitwarden CLI and `npx skills` still need Node.js.
+`keyshroud --version` in step 2. `npx skills` still needs Node.js; for
+Vaultwarden, Bitwarden also has a [`bw` that does not](https://bitwarden.com/help/cli/).
 
 ```bash
 arch=$(uname -m | sed 's/x86_64/x64/; s/aarch64/arm64/')

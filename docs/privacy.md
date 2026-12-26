@@ -6,8 +6,8 @@ receives nothing from it.
 
 ## What it keeps on your computer
 
-Everything is in `~/.config/keyshroud` (on Windows `%USERPROFILE%\.config\keyshroud`), in files that
-only your user account can read (on Windows also SYSTEM and administrators).
+keyshroud's own files are in `~/.config/keyshroud` (on Windows `%USERPROFILE%\.config\keyshroud`). Only
+your user account can read them (on Windows also SYSTEM and administrators).
 
 | File | What is in it |
 |---|---|
@@ -16,10 +16,22 @@ only your user account can read (on Windows also SYSTEM and administrators).
 | `redact-index.json` | Keyed fingerprints of the values, to recognise them in output. |
 | `session`, `vault.session` | An open session, until it ends or you run `keyshroud lock`. |
 | `audit.jsonl` | When which names were used, by what, and in which directory. No values. `KEYSHROUD_AUDIT=0` turns it off. |
+| `account.json`, `bw/`, `sources.json` | With Vaultwarden or Bitwarden: the e-mail address and server of the account, and the login of an agent account. With HashiCorp Vault, OpenBao or Infisical: their addresses. |
 
-If you connect Vaultwarden, Bitwarden or a team's secret manager, the sign-in to it is kept there
-too, or by Bitwarden's own `bw` program. Deleting the directory removes all of this, the secrets of
-your local vault included.
+Some of it is elsewhere:
+
+- **The system's keychain** (macOS keychain, Linux Secret Service) holds the key of the local vault and,
+  if you chose to store them, the master password and API key of Vaultwarden or Bitwarden.
+- **Your agents' files.** With pi or omp installed, names and references (no values) go into their
+  `auth.json` too. `claude-setup` and `claude-guard` change Claude Code's `settings.json` and leave a
+  copy of the old one beside it.
+- **Files you ask for**: `keyshroud inject -o` writes values into a file, and `keyshroud backup` an
+  encrypted copy of the local vault.
+- **Other programs' logins** stay with those programs: your personal `bw`, `~/.vault-token`, and the
+  tools of 1Password, AWS, Google Cloud and Azure.
+
+Deleting `~/.config/keyshroud` deletes the secrets of your local vault for good. It does not delete what
+is elsewhere: in the keychain, look for entries that begin with `keyshroud` or `vaultwarden`.
 
 ## What leaves your computer
 

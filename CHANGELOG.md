@@ -3,7 +3,7 @@
 All notable changes are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.17.0] - 2026-12-26
 
 ### Added
 - **More ways to install**: a signed apt repository (Debian, Ubuntu), a Scoop bucket, a Windows

@@ -103,8 +103,8 @@
 telemetry, usage data or crash reports, and does not look for new versions. The author of keyshroud
 receives nothing from it.</p>
 <h2 id="what-it-keeps-on-your-computer"><a class="anchor" href="#what-it-keeps-on-your-computer">What it keeps on your computer</a></h2>
-<p>Everything is in <code>~/.config/keyshroud</code> (on Windows <code>%USERPROFILE%\.config\keyshroud</code>), in files that
-only your user account can read (on Windows also SYSTEM and administrators).</p>
+<p>keyshroud&#39;s own files are in <code>~/.config/keyshroud</code> (on Windows <code>%USERPROFILE%\.config\keyshroud</code>). Only
+your user account can read them (on Windows also SYSTEM and administrators).</p>
 <div class="table"><table>
 <thead>
 <tr>
@@ -132,11 +132,26 @@ only your user account can read (on Windows also SYSTEM and administrators).</p>
 <td><code>audit.jsonl</code></td>
 <td>When which names were used, by what, and in which directory. No values. <code>KEYSHROUD_AUDIT=0</code> turns it off.</td>
 </tr>
+<tr>
+<td><code>account.json</code>, <code>bw/</code>, <code>sources.json</code></td>
+<td>With Vaultwarden or Bitwarden: the e-mail address and server of the account, and the login of an agent account. With HashiCorp Vault, OpenBao or Infisical: their addresses.</td>
+</tr>
 </tbody></table>
 </div>
-<p>If you connect Vaultwarden, Bitwarden or a team&#39;s secret manager, the sign-in to it is kept there
-too, or by Bitwarden&#39;s own <code>bw</code> program. Deleting the directory removes all of this, the secrets of
-your local vault included.</p>
+<p>Some of it is elsewhere:</p>
+<ul>
+<li><strong>The system&#39;s keychain</strong> (macOS keychain, Linux Secret Service) holds the key of the local vault and,
+if you chose to store them, the master password and API key of Vaultwarden or Bitwarden.</li>
+<li><strong>Your agents&#39; files.</strong> With pi or omp installed, names and references (no values) go into their
+<code>auth.json</code> too. <code>claude-setup</code> and <code>claude-guard</code> change Claude Code&#39;s <code>settings.json</code> and leave a
+copy of the old one beside it.</li>
+<li><strong>Files you ask for</strong>: <code>keyshroud inject -o</code> writes values into a file, and <code>keyshroud backup</code> an
+encrypted copy of the local vault.</li>
+<li><strong>Other programs&#39; logins</strong> stay with those programs: your personal <code>bw</code>, <code>~/.vault-token</code>, and the
+tools of 1Password, AWS, Google Cloud and Azure.</li>
+</ul>
+<p>Deleting <code>~/.config/keyshroud</code> deletes the secrets of your local vault for good. It does not delete what
+is elsewhere: in the keychain, look for entries that begin with <code>keyshroud</code> or <code>vaultwarden</code>.</p>
 <h2 id="what-leaves-your-computer"><a class="anchor" href="#what-leaves-your-computer">What leaves your computer</a></h2>
 <p>Only what you set up, and only to where you pointed it:</p>
 <ul>
