@@ -9,6 +9,15 @@ All notable changes are documented here. This project follows
 - **More ways to install**: a signed apt repository (Debian, Ubuntu), a Scoop bucket, a Windows
   installer, a Nix flake and a PKGBUILD, built from each npm release in
   [dinhkarate/keyshroud-packages](https://github.com/dinhkarate/keyshroud-packages).
+- **The Windows installer needs no Node.js**: it installs `keyshroud.exe`, keyshroud and a Node.js in
+  one file (`scripts/build-standalone.mjs` builds it), which Git Bash finds too. Claude Code runs its
+  hooks there on Windows, and the `keyshroud.cmd` of the first installer was not found.
+- [Privacy](https://keyshroud.dev/docs/privacy): what keyshroud keeps on your computer, and what
+  leaves it.
+
+### Changed
+- `keyshroud` without a command prints its usage and exits 0 (it was 2).
+- Development dependencies and the CI actions are up to date (TypeScript 7.1.2, typebox 1.4.10).
 
 ## [0.16.1] - 2026-12-18
 

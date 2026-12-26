@@ -43,6 +43,30 @@ jobs:
       - run: npm test
         env: { KEYSHROUD_TEST_NODE: "${{ env.OLD_NODE }}", KEYSHROUD_TEST_CLI: dist/cli.js }
       - run: '"$OLD_NODE" dist/cli.js --version'
+  # The executable of the Windows installer: built here as dinhkarate/keyshroud-packages builds it, then
+  # used without Node.js on PATH (DPAPI, npm .cmd shims, cmd, PowerShell, Git Bash).
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "26", cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npx tsc
+      - run: node scripts/build-standalone.mjs
+      - run: node test/standalone-smoke.mjs standalone/bin/keyshroud.exe
+  # The same executable for Linux, which the whole test suite can run.
+  standalone:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: "26", cache: npm }
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: node scripts/build-standalone.mjs
+      - run: npm test
+        env: { KEYSHROUD_TEST_EXE: standalone/bin/keyshroud }
   # The sources against real servers: HashiCorp Vault, OpenBao, Infisical, and an AWS emulator
   # read through the runner's own aws CLI.
   sources:

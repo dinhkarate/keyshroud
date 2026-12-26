@@ -6,7 +6,7 @@ import { chmod, cp, mkdir, readdir, readFile, stat, symlink, unlink, utimes, wri
 import { join } from "node:path";
 import { test } from "node:test";
 import { BRAND } from "../src/brand.ts";
-import { CLI, NODE, item, runCli, runCliTty, runCliTtySteps, sandbox, writeAuth } from "./helpers.ts";
+import { CLI, LAUNCH, NODE, item, runCli, runCliTty, runCliTtySteps, sandbox, writeAuth } from "./helpers.ts";
 
 const GH = "ghp_FAKE0123456789abcdef";
 const NPM = "npm_FAKEabcdefghijklmnop";
@@ -180,8 +180,8 @@ test("run masks on a terminal too (agents that run commands on a pseudo-terminal
 test("run passes bytes that are no text through unchanged, and masks a value among them", async () => {
   const box = await wired();
   // Through a file: what a test reads from a pipe as text would hide a changed byte.
-  const script = `"$T_NODE" "$T_CLI" run --only GH_TOKEN -- /bin/sh -c 'printf "\\377\\000\\376\\200 %s \\303" "$GH_TOKEN"' > out.bin`;
-  const code = await new Promise((resolve) => spawn("/bin/sh", ["-c", script], { env: { ...box.env, T_NODE: NODE, T_CLI: CLI }, cwd: box.dir, stdio: "ignore" }).on("close", resolve));
+  const script = `"$@" run --only GH_TOKEN -- /bin/sh -c 'printf "\\377\\000\\376\\200 %s \\303" "$GH_TOKEN"' > out.bin`;
+  const code = await new Promise((resolve) => spawn("/bin/sh", ["-c", script, "sh", ...LAUNCH], { env: box.env, cwd: box.dir, stdio: "ignore" }).on("close", resolve));
   assert.equal(code, 0);
   assert.deepEqual(await readFile(join(box.dir, "out.bin")), Buffer.concat([Buffer.from([0xff, 0x00, 0xfe, 0x80, 0x20]), Buffer.from("<redacted:GH_TOKEN> "), Buffer.from([0xc3])]));
 });
@@ -530,7 +530,7 @@ test("the hook masks a secret of digits returned as a JSON number or a property 
 
 test("MCP secrets_request stores the value from a native dialog", async () => {
   const box = await wired();
-  const child = spawn(NODE, [CLI, "mcp"], { env: { ...box.env, DISPLAY: ":0", FAKE_DIALOG_VALUE: "mcp-zq-value" }, cwd: box.dir });
+  const child = spawn(LAUNCH[0], [...LAUNCH.slice(1), "mcp"], { env: { ...box.env, DISPLAY: ":0", FAKE_DIALOG_VALUE: "mcp-zq-value" }, cwd: box.dir });
   let out = "";
   child.stdout.on("data", (chunk) => { out += chunk; });
   child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "secrets_request", arguments: { env_name: "STRIPE_KEY", item_name: "Stripe" } } })}\n`);
@@ -543,7 +543,7 @@ test("MCP secrets_request stores the value from a native dialog", async () => {
 });
 
 async function mcpCall(box: Awaited<ReturnType<typeof wired>>, name: string, args: object, env: Record<string, string> = {}) {
-  const child = spawn(NODE, [CLI, "mcp"], { env: { ...box.env, ...env }, cwd: box.dir });
+  const child = spawn(LAUNCH[0], [...LAUNCH.slice(1), "mcp"], { env: { ...box.env, ...env }, cwd: box.dir });
   let out = "";
   child.stdout.on("data", (chunk) => { out += chunk; });
   child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } })}\n`);
@@ -607,7 +607,7 @@ test("MCP secrets_run never leaks a partial secret when output hits the collecti
 
 test("MCP server lists tools and runs commands with masked output", async () => {
   const box = await wired();
-  const child = spawn(NODE, [CLI, "mcp"], { env: box.env, cwd: box.dir });
+  const child = spawn(LAUNCH[0], [...LAUNCH.slice(1), "mcp"], { env: box.env, cwd: box.dir });
   const responses: Array<Record<string, any>> = [];
   let buffer = "";
   child.stdout.on("data", (chunk) => {
@@ -958,6 +958,33 @@ test("the lock timer ends a session even when nothing calls keyshroud", { skip: 
   await assert.rejects(stat(join(box.configDir, "session")));
 });
 
+test("the lock timer Windows uses, a Node of its own, ends its own session and no other", { skip: process.platform === "win32" }, async () => {
+  const { LOCK_TIMERS } = await import("../src/core.ts");
+  const box = await wired();
+  const session = join(box.configDir, "session");
+  assert.equal((await runCli(box, ["unlock"])).code, 0);
+  const token = (await readFile(session, "utf8")).split("\n")[0];
+  const bw = join(import.meta.dirname, "fixtures", "bw");
+  const ends = async (own: string) => {
+    const env = { ...box.env, KEYSHROUD_LOCK_TOKEN: own, KEYSHROUD_LOCK_FILE: session, KEYSHROUD_LOCK_AT: String(Date.now() + 300), KEYSHROUD_LOCK_BW: bw, KEYSHROUD_LOCK_BW_STATUS: '["status"]', KEYSHROUD_LOCK_BW_LOCK: '["lock"]', KEYSHROUD_LOCK_BW_VERBATIM: "0" };
+    const child = LAUNCH.length > 1 ? spawn(NODE, ["-e", LOCK_TIMERS.bw], { env }) : spawn(LAUNCH[0], ["_timer", "bw"], { env });
+    assert.equal(await new Promise((resolve) => child.on("close", resolve)), 0);
+    return (await box.vault() as { status?: string }).status;
+  };
+  assert.equal(await ends("a-token-replaced-since"), "unlocked");
+  assert.ok(existsSync(session));
+  assert.equal(await ends(token), "locked");
+  assert.ok(!existsSync(session));
+});
+
+test("without a command keyshroud says how it is used; an unknown one is an error", async () => {
+  const box = await sandbox([], { blank: true });
+  const bare = await runCli(box, []);
+  assert.equal(bare.code, 0);
+  assert.match(bare.stdout, /^Usage: keyshroud /);
+  assert.equal((await runCli(box, ["no-such-command"])).code, 2);
+});
+
 test("unlock --unattended always asks in a terminal and opens a session without an end", { skip: process.platform === "win32" }, async () => {
   const box = await wired();
   const refused = await runCli(box, ["unlock", "--unattended"]);
@@ -1140,7 +1167,7 @@ test("scan finds a value that spans lines; a hook given something that is not JS
 
 test("MCP: a malformed message gets an error and the server lives on; a command that ignores its timeout is killed", { skip: process.platform === "win32" }, async () => {
   const box = await wired();
-  const child = spawn(NODE, [CLI, "mcp"], { env: box.env, cwd: box.dir });
+  const child = spawn(LAUNCH[0], [...LAUNCH.slice(1), "mcp"], { env: box.env, cwd: box.dir });
   const responses: Array<Record<string, any>> = [];
   let buffer = "";
   child.stdout.on("data", (chunk) => {

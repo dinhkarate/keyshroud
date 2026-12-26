@@ -33,6 +33,7 @@ Key facts for agents:
 - [CLI reference](https://keyshroud.dev/docs/cli.md): every command, reference forms, exit codes, environment variables
 - [Security model](https://keyshroud.dev/docs/security.md): what keyshroud does and does not protect against
 - [How it works](https://keyshroud.dev/docs/how-it-works.md)
+- [Privacy](https://keyshroud.dev/docs/privacy.md): what is kept locally, what leaves the computer
 - [FAQ](https://keyshroud.dev/docs/faq.md): servers, Windows, upgrading
 - [Local vault](https://keyshroud.dev/docs/local-vault.md): where the key lives on each OS
 - [Sync with Vaultwarden](https://keyshroud.dev/docs/vaultwarden.md): self-host Vaultwarden or use Bitwarden cloud for several machines

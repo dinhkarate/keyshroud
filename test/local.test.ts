@@ -4,10 +4,11 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { chmod, cp, lstat, mkdir, readdir, readFile, stat, symlink, unlink, utimes, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import { randomBytes } from "node:crypto";
 import { sealSession } from "../src/vault.ts";
-import { CLI, NODE, item, runCli, runCliTtySteps, sandbox, writeAuth, type Sandbox } from "./helpers.ts";
+import { LAUNCH, NOT_ON_WINDOWS, item, runCli, runCliTtySteps, sandbox, writeAuth, type Sandbox } from "./helpers.ts";
 
 const TOKEN = "ghp_LOCAL0123456789abcdefXYZ";
 const PASS = "correct horse battery staple";
@@ -38,7 +39,7 @@ const PATCH_FS = `
 
 // A long-lived MCP server, as agents keep one.
 function mcpServer(box: Sandbox, env: Record<string, string> = {}) {
-  const child = spawn(NODE, [CLI, "mcp"], { env: { ...box.env, ...env }, cwd: box.dir });
+  const child = spawn(LAUNCH[0], [...LAUNCH.slice(1), "mcp"], { env: { ...box.env, ...env }, cwd: box.dir });
   const responses = new Map<number, { result: { content: Array<{ text: string }> } }>();
   let buffer = "";
   child.stdout.on("data", (chunk) => {
@@ -223,7 +224,7 @@ test("a writer paused past 30 s after checking its lock never overwrites what it
         stalled = true;
         const old = new Date(Date.now() - 40000);
         await fsp.utimes(to + ".lock", old, old);
-        require("node:child_process").execFileSync(${JSON.stringify(NODE)}, [${JSON.stringify(CLI)}, "add", "--env", "B_TOKEN", "--item", "Item B", "--stdin"], { input: "second-value-456", stdio: ["pipe", "ignore", "ignore"] });
+        require("node:child_process").execFileSync(${JSON.stringify(LAUNCH[0])}, ${JSON.stringify([...LAUNCH.slice(1), "add", "--env", "B_TOKEN", "--item", "Item B", "--stdin"])}, { input: "second-value-456", stdio: ["pipe", "ignore", "ignore"] });
       }
       return real(from, to);
     });
@@ -423,7 +424,7 @@ for (const stage of ["writeFile", "rename"]) test(`a writer of env.json paused p
         stalled = true;
         const old = new Date(Date.now() - 40000);
         await fsp.utimes(${JSON.stringify(`${envJson}.lock`)}, old, old);
-        require("node:child_process").execFileSync(${JSON.stringify(NODE)}, [${JSON.stringify(CLI)}, "wire", "--env", "B_TOKEN", "--item", "Item A"], { stdio: "ignore" });
+        require("node:child_process").execFileSync(${JSON.stringify(LAUNCH[0])}, ${JSON.stringify([...LAUNCH.slice(1), "wire", "--env", "B_TOKEN", "--item", "Item A"])}, { stdio: "ignore" });
       }
       return real(file, ...rest);
     });
@@ -733,7 +734,7 @@ test("dialog terminal: a command without a terminal is answered in a terminal wi
   const box = await blank();
   const log = join(box.dir, "terminal.log");
   // macOS opens the .command file with the fake `open`; Linux starts $TERMINAL.
-  const env = { KEYSHROUD_VAULT_KEY: "passphrase", DISPLAY: ":0", TERMINAL: join(dirname(CLI), "..", "test", "fixtures", "fake-terminal"), FAKE_TERMINAL_LOG: log };
+  const env = { KEYSHROUD_VAULT_KEY: "passphrase", DISPLAY: ":0", TERMINAL: fileURLToPath(new URL("./fixtures/fake-terminal", import.meta.url)), FAKE_TERMINAL_LOG: log };
   assert.equal((await runCliTtySteps(box, ["unlock"], [["New passphrase", PASS], ["Repeat it", PASS]], env)).code, 0);
   assert.match((await runCli(box, ["dialog", "terminal"], undefined, env)).stdout, /^dialog=terminal /);
 
@@ -799,7 +800,7 @@ async function touchIdBox() {
 const OPEN_REASON = "touchid|agree|open the keyshroud vault for 30 minutes";
 const sessionFiles = (box: Sandbox) => ["vault.session", "vault.token"].map((name) => join(box.configDir, name));
 
-test("a Touch ID vault: created with one approval, opens for a session, declines cool down, never asks from SSH or hooks", { skip: process.platform === "win32" }, async () => {
+test("a Touch ID vault: created with one approval, opens for a session, declines cool down, never asks from SSH or hooks", { skip: NOT_ON_WINDOWS }, async () => {
   const { box, env, lines, count } = await touchIdBox();
   const added = await add(box, "A_TOKEN", "A", "value-aaaa-1111", env);
   assert.equal(added.code, 0, added.stderr);
@@ -865,7 +866,7 @@ test("a Touch ID vault: created with one approval, opens for a session, declines
   assert.deepEqual(await box.bwCalls(), []);
 });
 
-test("Touch ID: parallel callers share one sheet; build, enclave and key failures are named", { skip: process.platform === "win32" }, async () => {
+test("Touch ID: parallel callers share one sheet; build, enclave and key failures are named", { skip: NOT_ON_WINDOWS }, async () => {
   const { box, env, count } = await touchIdBox();
   assert.equal((await add(box, "A_TOKEN", "A", "value-aaaa-1111", env)).code, 0);
   await runCli(box, ["lock"], undefined, env);
@@ -905,7 +906,7 @@ test("Touch ID: parallel callers share one sheet; build, enclave and key failure
   assert.ok(!existsSync(vaultPath(fresh.box)));
 });
 
-test("rekey moves a vault between keychain, Touch ID and a passphrase, with a new key and id each time", { skip: process.platform === "win32" }, async () => {
+test("rekey moves a vault between keychain, Touch ID and a passphrase, with a new key and id each time", { skip: NOT_ON_WINDOWS }, async () => {
   const { box, env, lines, count } = await touchIdBox();
   assert.equal((await add(box, "A_TOKEN", "A", "value-aaaa-1111", { KEYSHROUD_VAULT_KEY: "keychain" })).code, 0);
   const firstId = JSON.parse(await readFile(vaultPath(box), "utf8")).id;

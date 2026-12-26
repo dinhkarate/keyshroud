@@ -77,9 +77,16 @@ export interface AuthTargets { own: string; omp: string; pi: string }
 
 interface ExecResult { stdout: string; stderr: string }
 
+// The Windows installer's keyshroud.exe holds this code and a Node in one file
+// (scripts/build-standalone.mjs). Every module has the executable's own URL there, so files are
+// looked up beside it; it starts itself without a script, and is no Node for other scripts.
+export const STANDALONE = fileURLToPath(import.meta.url) === process.execPath;
+const UPDATE = STANDALONE ? "run its new installer" : `npm i -g ${BRAND.bin}@latest`;
+
 // Windows: execFile and spawn run only .exe/.com files. npm puts CLIs (bw, npm,
-// npx, ...) on PATH as .cmd shims: run the shim's script with this Node. Other
-// .cmd/.bat files go through cmd.exe, each argument quoted.
+// npx, ...) on PATH as .cmd shims: run the shim's script with this Node (the
+// standalone executable: with the Node the shim would start). Other .cmd/.bat
+// files go through cmd.exe, each argument quoted.
 export interface Invocation { command: string; args: string[]; verbatim?: boolean }
 const windowsResolved = new Map<string, { file: string; script?: string } | null>();
 // Windows system tools by absolute path: a bare name is looked up in the current directory first.
@@ -115,7 +122,10 @@ export function invocation(command: string, args: string[]): Invocation {
     windowsResolved.delete(command);
     throw Object.assign(new Error(`${command}: not found on PATH`), { code: "ENOENT", spawnCode: "ENOENT" });
   }
-  if (found.script) return { command: process.execPath, args: [found.script, ...args] };
+  if (found.script) {
+    const node = STANDALONE ? [join(dirname(found.file), "node.exe"), ...windowsCandidates("node.exe")].find((file) => existsSync(file)) : process.execPath;
+    if (node) return { command: node, args: [found.script, ...args] };
+  }
   if (!/\.(cmd|bat)$/i.test(found.file)) return { command: found.file, args };
   // cmd.exe ends a command at a line break whatever the escaping (BatBadBut).
   if (args.some((arg) => /[\r\n\0]/.test(arg))) throw Object.assign(new Error(`${command}: a .cmd/.bat argument cannot contain a line break`), { code: "EINVAL" });
@@ -667,6 +677,30 @@ async function writeSession(token: string, unattended: boolean, expiresAt: numbe
   if (expiresAt !== null) armLockTimer(token, expiresAt);
 }
 
+const LOCK_VARS = { token: `${P}_LOCK_TOKEN`, file: `${P}_LOCK_FILE`, bw: `${P}_LOCK_BW`, status: `${P}_LOCK_BW_STATUS`, lock: `${P}_LOCK_BW_LOCK`, verbatim: `${P}_LOCK_BW_VERBATIM` };
+// The timers that run in a Node of their own, as its script: they wait for the end of a session
+// after this process is gone. `node -e` runs them; the standalone executable, by name.
+export const LOCK_TIMERS = {
+  bw: [
+    `const fs = require("fs"), { execFile } = require("child_process"), e = process.env;`,
+    `const opts = { windowsHide: true, windowsVerbatimArguments: e.${LOCK_VARS.verbatim} === "1" };`,
+    `const tick = () => { const left = Number(e.${P}_LOCK_AT) - Date.now(); if (left > 0) return setTimeout(tick, Math.min(left, 30000));`,
+    `  execFile(e.${LOCK_VARS.bw}, JSON.parse(e.${LOCK_VARS.status}), { ...opts, env: { ...e, BW_SESSION: e.${LOCK_VARS.token} } }, (error, out) => {`,
+    `    if (!/"status":\\s*"unlocked"/.test(String(out))) return;`,
+    `    fs.rmSync(e.${LOCK_VARS.file}, { force: true }); execFile(e.${LOCK_VARS.bw}, JSON.parse(e.${LOCK_VARS.lock}), opts, () => {}); }); };`,
+    `tick();`,
+  ].join("\n"),
+  local: [
+    `const fs = require("fs"), e = process.env;`,
+    `const tick = () => { const left = Number(e.${P}_LOCK_AT) - Date.now(); if (left > 0) return setTimeout(tick, Math.min(left, 30000));`,
+    `  try { if (JSON.parse(fs.readFileSync(e.${P}_LOCK_FILE, "utf8")).id === e.${P}_LOCK_ID) fs.rmSync(e.${P}_LOCK_FILE, { force: true }); } catch {} };`,
+    `tick();`,
+  ].join("\n"),
+};
+function lockTimer(name: keyof typeof LOCK_TIMERS): [string, string[]] {
+  return [process.execPath, STANDALONE ? ["_timer", name] : ["-e", LOCK_TIMERS[name]]];
+}
+
 // Locks bw when the session ends, even if nothing calls keyshroud then. A
 // session that a later unlock replaced is left alone. The token reaches the
 // timer through its environment, never argv.
@@ -675,7 +709,7 @@ function armLockTimer(token: string, expiresAt: number): void {
   // bw lock needs only its data directory, not the session or API key.
   const env: Record<string, string> = {};
   for (const [name, value] of Object.entries(process.env)) if (value !== undefined && (name === "BITWARDENCLI_APPDATA_DIR" || !VAULT_ENV_KEYS.includes(name))) env[name] = value;
-  const vars = { token: `${P}_LOCK_TOKEN`, file: `${P}_LOCK_FILE`, bw: `${P}_LOCK_BW`, status: `${P}_LOCK_BW_STATUS`, lock: `${P}_LOCK_BW_LOCK`, verbatim: `${P}_LOCK_BW_VERBATIM` };
+  const vars = LOCK_VARS;
   let bwPath: string, statusArgs: string[], lockArgs: string[], verbatim: boolean;
   try { [bwPath, statusArgs, verbatim] = bwCommand(["status"]); [, lockArgs] = bwCommand(["lock"]); } catch { return; }
   // The wait checks the wall clock, so time asleep (a closed laptop) counts.
@@ -685,19 +719,11 @@ function armLockTimer(token: string, expiresAt: number): void {
   // Windows: a detached Node, since powershell does not start without a console
   // and children that are not detached die with this process.
   const timer: [string, string[]] = process.platform === "win32"
-    ? [process.execPath, ["-e", [
-        `const fs = require("fs"), { execFile } = require("child_process"), e = process.env;`,
-        `const opts = { windowsHide: true, windowsVerbatimArguments: e.${vars.verbatim} === "1" };`,
-        `const tick = () => { const left = ${expiresAt} - Date.now(); if (left > 0) return setTimeout(tick, Math.min(left, 30000));`,
-        `  execFile(e.${vars.bw}, JSON.parse(e.${vars.status}), { ...opts, env: { ...e, BW_SESSION: e.${vars.token} } }, (error, out) => {`,
-        `    if (!/"status":\\s*"unlocked"/.test(String(out))) return;`,
-        `    fs.rmSync(e.${vars.file}, { force: true }); execFile(e.${vars.bw}, JSON.parse(e.${vars.lock}), opts, () => {}); }); };`,
-        `tick();`,
-      ].join("\n")]]
+    ? lockTimer("bw")
     : ["/bin/sh", ["-c", `while now=$(date +%s); [ "$now" -lt "$1" ]; do left=$(($1 - now)); sleep $((left < 30 ? left : 30)); done; if BW_SESSION="$${vars.token}" bw status 2>/dev/null | grep -q '"status": *"unlocked"'; then rm -f "$2"; bw lock >/dev/null 2>&1; fi`, "sh", String(Math.ceil(expiresAt / 1000)), SESSION_FILE]];
   const child = spawn(timer[0], timer[1], {
     detached: true, stdio: "ignore", windowsHide: true,
-    env: { ...env, [vars.token]: token, [vars.file]: SESSION_FILE, [vars.bw]: bwPath, [vars.status]: JSON.stringify(statusArgs), [vars.lock]: JSON.stringify(lockArgs), [vars.verbatim]: verbatim ? "1" : "0", BW_NOINTERACTION: "true" },
+    env: { ...env, [vars.token]: token, [vars.file]: SESSION_FILE, [`${P}_LOCK_AT`]: String(expiresAt), [vars.bw]: bwPath, [vars.status]: JSON.stringify(statusArgs), [vars.lock]: JSON.stringify(lockArgs), [vars.verbatim]: verbatim ? "1" : "0", BW_NOINTERACTION: "true" },
   });
   child.on("error", () => {});
   child.unref();
@@ -1737,7 +1763,11 @@ async function askedFrom(): Promise<string> {
 // have typed it; the value is entered there and never passes through this process, which only
 // waits for how it ended and what it printed (names, no values). null: no terminal window can
 // be opened here, or the mode is another. A window that is closed counts as a cancel.
-const SELF_CLI = fileURLToPath(new URL(import.meta.url.endsWith(".ts") ? (process.features.typescript ? "./cli.ts" : "../dist/cli.js") : "./cli.js", import.meta.url));
+const SELF_CLI = STANDALONE ? process.execPath : fileURLToPath(new URL(import.meta.url.endsWith(".ts") ? (process.features.typescript ? "./cli.ts" : "../dist/cli.js") : "./cli.js", import.meta.url));
+// This CLI as a program and its arguments.
+export function selfCommand(args: string[]): [string, string[]] {
+  return [process.execPath, STANDALONE ? args : [...process.execArgv, SELF_CLI, ...args]];
+}
 const ASKED_IN_TERMINAL = "The session was opened in a terminal window";
 export const TERMINAL_COMMANDS = ["add", "rotate", "unlock", "source"];
 
@@ -1760,7 +1790,7 @@ export async function runInTerminal(argv: string[]): Promise<{ code: number; out
   const openers = terminalOpeners(script);
   if (!openers.length || !existsSync(SELF_CLI)) return null;
   const quote = (text: string) => process.platform === "win32" ? `"${text}"` : `'${text.replaceAll("'", "'\\''")}'`;
-  const words = [process.execPath, ...process.execArgv, SELF_CLI, "_terminal", `${base}.json`];
+  const words = selfCommand(["_terminal", `${base}.json`]).flat();
   // cmd.exe has no quoting that holds for these.
   if (process.platform === "win32" && words.some((word) => /["%^&\r\n]/.test(word))) return null;
   const line = words.map(quote).join(" ");
@@ -2094,7 +2124,7 @@ const TOUCH_ID_TIMEOUT_MS = 60_000;
 export function keyHasSessions(type: VaultKeyType | null | undefined): boolean { return type === "passphrase" || type === "secure-enclave"; }
 
 function localFileError(error: unknown): Error {
-  if (error instanceof VaultVersionError) return new Error(`The local vault ${shownPath(VAULT_FILE)} was written by a newer ${BRAND.name}; update it (npm i -g ${BRAND.bin}@latest)`);
+  if (error instanceof VaultVersionError) return new Error(`The local vault ${shownPath(VAULT_FILE)} was written by a newer ${BRAND.name}; update it (${UPDATE})`);
   if (error instanceof VaultFormatError) return new Error(`The local vault ${shownPath(VAULT_FILE)} failed its integrity check; nothing was changed`);
   return error instanceof Error ? error : new Error(String(error));
 }
@@ -2578,13 +2608,7 @@ async function writeLocalSession(vaultId: string, key: Buffer, unattended: boole
 // keyshroud then, so a copied token stops working. A newer session is left alone.
 function armLocalLockTimer(id: string, expiresAt: number): void {
   if (setting("LOCK_TIMER") === "0") return;
-  const script = [
-    `const fs = require("fs"), e = process.env;`,
-    `const tick = () => { const left = Number(e.${P}_LOCK_AT) - Date.now(); if (left > 0) return setTimeout(tick, Math.min(left, 30000));`,
-    `  try { if (JSON.parse(fs.readFileSync(e.${P}_LOCK_FILE, "utf8")).id === e.${P}_LOCK_ID) fs.rmSync(e.${P}_LOCK_FILE, { force: true }); } catch {} };`,
-    `tick();`,
-  ].join("\n");
-  const child = spawn(process.execPath, ["-e", script], {
+  const child = spawn(...lockTimer("local"), {
     detached: true, stdio: "ignore", windowsHide: true,
     env: childEnv({ [`${P}_LOCK_AT`]: String(expiresAt), [`${P}_LOCK_FILE`]: VAULT_SESSION_FILE, [`${P}_LOCK_ID`]: id }),
   });
@@ -2780,7 +2804,7 @@ export async function restoreLocal(path: string, opts: { apply?: boolean; replac
   const text = await readFile(path, "utf8").catch((error: NodeJS.ErrnoException) => { throw new Error(`${path} could not be read (${error.code ?? "error"})`); });
   let file: VaultFile;
   try { file = parseVaultFile(text); } catch (error) {
-    throw error instanceof VaultVersionError ? new Error(`${path} was written by a newer ${BRAND.name}; update it (npm i -g ${BRAND.bin}@latest)`) : notOne;
+    throw error instanceof VaultVersionError ? new Error(`${path} was written by a newer ${BRAND.name}; update it (${UPDATE})`) : notOne;
   }
   if (file.key.type !== "passphrase") throw new Error(`${path} is a vault whose key stays on the machine it was made on (${file.key.type}); \`${BRAND.bin} backup\` writes a file that opens anywhere`);
   const key = await derivePassphraseKey(await readMasked("Passphrase of the backup: "), file.key);

@@ -62,6 +62,7 @@
 <li><a href="/docs/cli">CLI reference</a></li>
 <li><a href="/docs/how-it-works">How it works</a></li>
 <li><a href="/docs/security">Security model</a></li>
+<li><a href="/docs/privacy">Privacy</a></li>
 <li><a href="/docs/faq" aria-current="page">FAQ</a></li>
 </ul>
     </nav>
@@ -91,6 +92,7 @@
 <li><a href="/docs/cli">CLI reference</a></li>
 <li><a href="/docs/how-it-works">How it works</a></li>
 <li><a href="/docs/security">Security model</a></li>
+<li><a href="/docs/privacy">Privacy</a></li>
 <li><a href="/docs/faq" aria-current="page">FAQ</a></li>
 </ul>
   </nav>
@@ -153,9 +155,11 @@ sandbox for the credentials it can keep out of the shell, keyshroud for the rest
 Code&#39;s documentation on 2026-11-15.)</p>
 <p><strong>Why not just <code>.gitignore</code> my <code>.env</code>?</strong> That stops commits, not reads. Agents read <code>.env</code>
 to debug, and whatever they read goes to the model provider.</p>
-<p><strong>Does it work on Windows?</strong> Yes, tested on Windows 10 with Node 22. The local vault keeps its key
-with DPAPI, bound to your Windows account. <code>bw</code> and other npm CLIs (<code>.cmd</code> shims) run without a shell,
-the unlock dialog is a small PowerShell window, and sessions end after 30 minutes like elsewhere. Files in
+<p><strong>Does it work on Windows?</strong> Yes: with npm as on other systems, or with
+<a href="https://github.com/dinhkarate/keyshroud-packages/releases/latest">the Windows installer</a>, whose
+<code>keyshroud.exe</code> needs no Node.js (x64). The local vault keeps its key with DPAPI, bound to your Windows
+account. <code>bw</code> and other npm CLIs (<code>.cmd</code> shims) run without a shell, the unlock dialog is a small
+PowerShell window, and sessions end after 30 minutes like elsewhere. Files in
 <code>%USERPROFILE%\.config\keyshroud</code> are protected by your profile&#39;s ACL (you, SYSTEM, Administrators), not
 by <code>0600</code>. One gap: over an SSH session with a terminal (<code>ssh -t</code>), Windows ends the lock timer when the
 SSH session closes, so that session ends on the next keyshroud call instead. There is no keychain support
@@ -172,7 +176,7 @@ is saved anyway (<code>bw status</code> says <code>locked</code>), and <code>key
 themselves. Update Vaultwarden to 1.37.4 or later to make the error go away.</p>
 </article>
 <p class="edit"><a href="https://github.com/dinhkarate/keyshroud/blob/main/docs/faq.md">Edit this page on GitHub</a> · <a href="/docs/faq.md">Markdown</a></p>
-<div class="steps"><a class="prev" rel="prev" href="/docs/security"><span>Previous</span>Security model</a><span></span></div>
+<div class="steps"><a class="prev" rel="prev" href="/docs/privacy"><span>Previous</span>Privacy</a><span></span></div>
   </main>
 </div>
 <footer>

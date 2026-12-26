@@ -489,7 +489,7 @@ Vaultwarden または Bitwarden は任意で、同じシークレットを複数
 **ローカル vault はどうバックアップする？** `keyshroud backup`。`vault.json` をそのままコピーしても
 バックアップにはなりません。それはその鍵でしか開けず、鍵はこのマシンのキーストアに残ります。
 
-**Windows で動く？** はい。Windows 10 と Node 22 でテスト済みです。guard は macOS と Linux のみです。
+**Windows で動く？** はい。上記のとおり npm で入れるか、Node.js が不要な [Windows インストーラー](https://github.com/dinhkarate/keyshroud-packages/releases/latest) を使います。guard は macOS と Linux のみです。
 
 CI、Docker、0.7 からのアップグレードについては [docs/faq.md](../docs/faq.md) を参照してください。
 
@@ -512,6 +512,7 @@ CI、Docker、0.7 からのアップグレードについては [docs/faq.md](..
 | [CLI リファレンス](../docs/cli.md) | すべてのコマンド、参照形式、終了コード、環境変数 |
 | [仕組み](../docs/how-it-works.md) | 紐付け、ロック解除、解決、注入、マスク |
 | [セキュリティモデル](../docs/security.md) | テストしている保証と既知の制限 |
+| [プライバシー](../docs/privacy.md) | 手元のコンピューターに保存されるものと、外部へ送られるもの |
 | [FAQ](../docs/faq.md) | Windows、アップグレード、短い回答 |
 | [エージェント向けセットアップガイド](https://keyshroud.dev/install.md) | AI エージェント向けに書かれた手順 |
 

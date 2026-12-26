@@ -39,9 +39,9 @@ export function refStore(ref: SecretRef): "bw" | "local" | null {
 
 const FIELDS: ReadonlySet<string> = new Set(["password", "username", "notes", "totp", "uri", "id"]);
 const LEGACY_RE = /^!\s*(?:bw\s+get\s+(password|username|notes|totp|uri)|(?:[^\s]*\/)?bw-get)\s+'([^']+)'\s*$/;
-// keyshroud itself, by name or path (keyshroud.cmd on Windows). Such a value is
+// keyshroud itself, by name or path (keyshroud.cmd or .exe on Windows). Such a value is
 // read here, never run: run, it would ask keyshroud again, without end.
-const SELF = `^!\\s*(?:\\S*[\\\\/])?${BRAND.bin}(?:\\.cmd)?`;
+const SELF = `^!\\s*(?:\\S*[\\\\/])?${BRAND.bin}(?:\\.(?:cmd|exe))?`;
 const SELF_RE = new RegExp(`${SELF}(?:\\s|$)`, "i");
 const SELF_GET_RE = new RegExp(`${SELF}\\s+get\\s+'([^']+)'\\s*$`, "i");
 

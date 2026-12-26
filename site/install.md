@@ -78,8 +78,9 @@ export PATH="$HOME/.local/bin:$PATH"   # new login shells add it themselves on m
 
 With Homebrew (macOS or Linux), `brew install dinhkarate/tap/keyshroud` installs the same
 package with Homebrew's Node.js; use it when the user prefers Homebrew or has no Node.js.
-The same files are packaged for apt (Debian, Ubuntu), Scoop, a Windows installer, Nix and Arch at
-<https://github.com/dinhkarate/keyshroud-packages>; use one of those only when the user asks for it.
+The same files are packaged for apt (Debian, Ubuntu), Scoop, Nix and Arch at
+<https://github.com/dinhkarate/keyshroud-packages>, with a Windows installer that needs no Node.js;
+use one of those only when the user asks for it.
 
 `status` prints `backend=local …` on a machine that has never used keyshroud with
 Vaultwarden: secrets go to the local vault, and there is nothing else to set up.

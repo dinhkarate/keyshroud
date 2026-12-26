@@ -6,7 +6,7 @@ import { mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 import { inScope } from "../src/core.ts";
-import { CLI, NODE, runCli, sandbox, type RunResult, type Sandbox } from "./helpers.ts";
+import { LAUNCH, runCli, sandbox, type RunResult, type Sandbox } from "./helpers.ts";
 
 const A = "ghp_SCOPEA0123456789abcdefXYZ";
 const B = "sk-SCOPEB0123456789abcdefghij";
@@ -22,7 +22,7 @@ async function wired(): Promise<Sandbox> {
 
 function runIn(box: Sandbox, cwd: string, args: string[]): Promise<RunResult> {
   return new Promise((resolve) => {
-    const child = spawn(NODE, [CLI, ...args], { env: box.env, cwd });
+    const child = spawn(LAUNCH[0], [...LAUNCH.slice(1), ...args], { env: box.env, cwd });
     let stdout = "", stderr = "";
     child.stdout.on("data", (chunk) => { stdout += chunk; });
     child.stderr.on("data", (chunk) => { stderr += chunk; });

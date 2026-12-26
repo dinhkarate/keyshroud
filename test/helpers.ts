@@ -9,6 +9,11 @@ import { BRAND } from "../src/brand.ts";
 // need one that strips types (CI checks the oldest Node in package.json "engines" this way).
 export const NODE = process.env.KEYSHROUD_TEST_NODE || process.execPath;
 export const CLI = process.env.KEYSHROUD_TEST_CLI ? resolve(process.env.KEYSHROUD_TEST_CLI) : fileURLToPath(new URL("../src/cli.ts", import.meta.url));
+// KEYSHROUD_TEST_EXE runs the standalone executable (scripts/build-standalone.mjs) instead. It is
+// published for Windows only, so what Windows does not have (claude-guard, Touch ID) is not in it.
+const EXE = process.env.KEYSHROUD_TEST_EXE;
+export const LAUNCH = EXE ? [resolve(EXE)] : [NODE, CLI];
+export const NOT_ON_WINDOWS = process.platform === "win32" || (EXE ? "not in the standalone executable, which is for Windows" : false);
 const FIXTURES = fileURLToPath(new URL("./fixtures", import.meta.url));
 
 export interface Sandbox {
@@ -64,7 +69,7 @@ export interface RunResult { code: number | null; stdout: string; stderr: string
 
 export function runCli(box: Sandbox, args: string[], input?: string, extraEnv: Record<string, string> = {}): Promise<RunResult> {
   return new Promise((resolve) => {
-    const child = spawn(NODE, [CLI, ...args], { env: { ...box.env, ...extraEnv }, cwd: box.dir });
+    const child = spawn(LAUNCH[0], [...LAUNCH.slice(1), ...args], { env: { ...box.env, ...extraEnv }, cwd: box.dir });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (chunk) => { stdout += chunk; });
@@ -102,7 +107,7 @@ sys.exit(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]))
 
 export function runCliTty(box: Sandbox, args: string[], waitFor: string, typed: string, extraEnv: Record<string, string> = {}): Promise<RunResult> {
   return new Promise((resolve) => {
-    const child = spawn("python3", ["-c", PTY_SCRIPT, waitFor, typed, NODE, CLI, ...args], { env: { ...box.env, ...extraEnv }, cwd: box.dir });
+    const child = spawn("python3", ["-c", PTY_SCRIPT, waitFor, typed, ...LAUNCH, ...args], { env: { ...box.env, ...extraEnv }, cwd: box.dir });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (chunk) => { stdout += chunk; });
@@ -145,7 +150,7 @@ sys.exit(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]))
 
 export function runCliTtySteps(box: Sandbox, args: string[], steps: Array<[string, string]>, extraEnv: Record<string, string> = {}): Promise<RunResult> {
   return new Promise((resolve) => {
-    const child = spawn("python3", ["-c", PTY_STEPS_SCRIPT, JSON.stringify(steps), NODE, CLI, ...args], { env: { ...box.env, ...extraEnv }, cwd: box.dir });
+    const child = spawn("python3", ["-c", PTY_STEPS_SCRIPT, JSON.stringify(steps), ...LAUNCH, ...args], { env: { ...box.env, ...extraEnv }, cwd: box.dir });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (chunk) => { stdout += chunk; });

@@ -474,7 +474,7 @@ keyshroud 在它们所在的地方读取，从不写入。
 **怎么备份本地密钥库？** `keyshroud backup`。直接复制 `vault.json` 不是
 备份：它只能用它的密钥打开，而密钥留在这台机器的密钥存储里。
 
-**支持 Windows 吗？** 支持，已在 Windows 10 和 Node 22 上测试；guard 仅限 macOS 和 Linux。
+**支持 Windows 吗？** 支持：可以像上面那样用 npm 安装，也可以用不需要 Node.js 的 [Windows 安装程序](https://github.com/dinhkarate/keyshroud-packages/releases/latest)。guard 仅限 macOS 和 Linux。
 
 更多内容，包括 CI、Docker 和从 0.7 升级：[docs/faq.md](../docs/faq.md)。
 
@@ -497,6 +497,7 @@ keyshroud 在它们所在的地方读取，从不写入。
 | [CLI 参考](../docs/cli.md) | 所有命令、引用形式、退出码和环境变量 |
 | [工作原理](../docs/how-it-works.md) | 绑定、解锁、解析、注入、脱敏 |
 | [安全模型](../docs/security.md) | 我们测试的保证，以及已知限制 |
+| [隐私](../docs/privacy.md) | 保存在你电脑上的内容，以及会离开电脑的内容 |
 | [常见问题](../docs/faq.md) | Windows、升级、简短解答 |
 | [智能体安装指南](https://keyshroud.dev/install.md) | 为 AI 智能体编写的分步安装说明 |
 

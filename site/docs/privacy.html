@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · keyshroud docs</title>
+<meta name="description" content="What keyshroud keeps on your computer, and what leaves it.">
+<meta property="og:title" content="Privacy · keyshroud docs">
+<meta property="og:description" content="What keyshroud keeps on your computer, and what leaves it.">
+<meta property="og:url" content="https://keyshroud.dev/docs/privacy">
+<meta property="og:image" content="https://keyshroud.dev/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://keyshroud.dev/docs/privacy">
+<link rel="alternate" type="text/markdown" href="/docs/privacy.md">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="/docs/docs.css">
+</head>
+<body>
+<header class="bar">
+  <div class="wrap">
+    <a class="brand" href="/">
+      <picture>
+        <source srcset="/logo-dark.svg" media="(prefers-color-scheme: dark)">
+        <img src="/logo.svg" alt="keyshroud">
+      </picture>
+    </a>
+    <nav>
+      <a href="/docs/" aria-current="true">Docs</a>
+      <a href="/#quickstart">Quickstart</a>
+      <a class="opt" href="/#demo">Demo</a>
+      <a class="opt" href="/#compare">Compare</a>
+      <a class="gh" href="https://github.com/dinhkarate/keyshroud">GitHub</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap page">
+  <details class="menu">
+    <summary>All docs</summary>
+    <nav class="side" aria-label="Docs, short screen">
+<h4>Guides</h4>
+<ul>
+<li><a href="/docs/migrate-from-dotenv">Move a project off .env</a></li>
+<li><a href="/docs/ci-and-docker">CI and Docker</a></li>
+<li><a href="/docs/rotate-a-key">Rotate a key that leaked</a></li>
+<li><a href="/docs/troubleshooting">Troubleshooting</a></li>
+</ul>
+<h4>Where secrets live</h4>
+<ul>
+<li><a href="/docs/local-vault">The local vault</a></li>
+<li><a href="/docs/vaultwarden">Vaultwarden or Bitwarden</a></li>
+<li><a href="/docs/team-secret-managers">Team secret managers</a></li>
+<li><a href="/docs/project-scope">Project scope</a></li>
+</ul>
+<h4>Agents</h4>
+<ul>
+<li><a href="/docs/claude-code">Claude Code</a></li>
+<li><a href="/docs/agents">pi, omp and other agents</a></li>
+</ul>
+<h4>Reference</h4>
+<ul>
+<li><a href="/docs/cli">CLI reference</a></li>
+<li><a href="/docs/how-it-works">How it works</a></li>
+<li><a href="/docs/security">Security model</a></li>
+<li><a href="/docs/privacy" aria-current="page">Privacy</a></li>
+<li><a href="/docs/faq">FAQ</a></li>
+</ul>
+    </nav>
+  </details>
+  <nav class="side wide" aria-label="Docs">
+<h4>Guides</h4>
+<ul>
+<li><a href="/docs/migrate-from-dotenv">Move a project off .env</a></li>
+<li><a href="/docs/ci-and-docker">CI and Docker</a></li>
+<li><a href="/docs/rotate-a-key">Rotate a key that leaked</a></li>
+<li><a href="/docs/troubleshooting">Troubleshooting</a></li>
+</ul>
+<h4>Where secrets live</h4>
+<ul>
+<li><a href="/docs/local-vault">The local vault</a></li>
+<li><a href="/docs/vaultwarden">Vaultwarden or Bitwarden</a></li>
+<li><a href="/docs/team-secret-managers">Team secret managers</a></li>
+<li><a href="/docs/project-scope">Project scope</a></li>
+</ul>
+<h4>Agents</h4>
+<ul>
+<li><a href="/docs/claude-code">Claude Code</a></li>
+<li><a href="/docs/agents">pi, omp and other agents</a></li>
+</ul>
+<h4>Reference</h4>
+<ul>
+<li><a href="/docs/cli">CLI reference</a></li>
+<li><a href="/docs/how-it-works">How it works</a></li>
+<li><a href="/docs/security">Security model</a></li>
+<li><a href="/docs/privacy" aria-current="page">Privacy</a></li>
+<li><a href="/docs/faq">FAQ</a></li>
+</ul>
+  </nav>
+  <main>
+<article>
+<h1>Privacy</h1>
+<p>keyshroud is a program on your computer. It has no account and no server of its own. It sends no
+telemetry, usage data or crash reports, and does not look for new versions. The author of keyshroud
+receives nothing from it.</p>
+<h2 id="what-it-keeps-on-your-computer"><a class="anchor" href="#what-it-keeps-on-your-computer">What it keeps on your computer</a></h2>
+<p>Everything is in <code>~/.config/keyshroud</code> (on Windows <code>%USERPROFILE%\.config\keyshroud</code>), in files that
+only your user account can read (on Windows also SYSTEM and administrators).</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>What is in it</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>vault.json</code></td>
+<td>Your secrets, encrypted with AES-256-GCM. <a href="/docs/local-vault">The key</a> is in the macOS keychain, the Linux Secret Service or Windows DPAPI, or comes from your passphrase.</td>
+</tr>
+<tr>
+<td><code>env.json</code></td>
+<td>Which environment variable stands for which secret: names and references, no values.</td>
+</tr>
+<tr>
+<td><code>redact-index.json</code></td>
+<td>Keyed fingerprints of the values, to recognise them in output.</td>
+</tr>
+<tr>
+<td><code>session</code>, <code>vault.session</code></td>
+<td>An open session, until it ends or you run <code>keyshroud lock</code>.</td>
+</tr>
+<tr>
+<td><code>audit.jsonl</code></td>
+<td>When which names were used, by what, and in which directory. No values. <code>KEYSHROUD_AUDIT=0</code> turns it off.</td>
+</tr>
+</tbody></table>
+</div>
+<p>If you connect Vaultwarden, Bitwarden or a team&#39;s secret manager, the sign-in to it is kept there
+too, or by Bitwarden&#39;s own <code>bw</code> program. Deleting the directory removes all of this, the secrets of
+your local vault included.</p>
+<h2 id="what-leaves-your-computer"><a class="anchor" href="#what-leaves-your-computer">What leaves your computer</a></h2>
+<p>Only what you set up, and only to where you pointed it:</p>
+<ul>
+<li><strong>The commands you run</strong> get the secrets they need in their environment. What a command does with
+them is up to that command.</li>
+<li><strong>Your AI agent</strong> gets the names of your secrets and the masked output of commands. What the agent
+sends to its model provider is under that provider&#39;s terms. What masking cannot catch is listed in
+<a href="/docs/security#known-limits">the security model</a>.</li>
+<li><strong>Vaultwarden or Bitwarden</strong>, if you use one: through Bitwarden&#39;s own <code>bw</code> program, to the server
+you signed in to.</li>
+<li><strong>A team&#39;s secret manager</strong>, if you connect one: values are read from the address you gave
+(HashiCorp Vault, OpenBao, Infisical) or through the vendor&#39;s own program (1Password, AWS, Google
+Cloud, Azure), and never written there.</li>
+</ul>
+<h2 id="downloads-and-this-website"><a class="anchor" href="#downloads-and-this-website">Downloads and this website</a></h2>
+<p>npm, GitHub and the package managers you install keyshroud from count downloads under their own
+policies. keyshroud.dev is static pages without analytics or cookies; Cloudflare, which serves them,
+handles your IP address to do so (<a href="https://www.cloudflare.com/privacypolicy/">its privacy policy</a>).</p>
+<h2 id="questions"><a class="anchor" href="#questions">Questions</a></h2>
+<p><a href="https://github.com/dinhkarate/keyshroud/issues">Open an issue</a>, or write in private as
+<a href="https://github.com/dinhkarate/keyshroud/blob/main/SECURITY.md">SECURITY.md</a> describes if it should not be public.</p>
+</article>
+<p class="edit"><a href="https://github.com/dinhkarate/keyshroud/blob/main/docs/privacy.md">Edit this page on GitHub</a> · <a href="/docs/privacy.md">Markdown</a></p>
+<div class="steps"><a class="prev" rel="prev" href="/docs/security"><span>Previous</span>Security model</a><a class="next" rel="next" href="/docs/faq"><span>Next</span>FAQ</a></div>
+  </main>
+  <nav class="toc" aria-label="On this page">
+<h4>On this page</h4>
+<ul>
+<li><a href="#what-it-keeps-on-your-computer">What it keeps on your computer</a></li>
+<li><a href="#what-leaves-your-computer">What leaves your computer</a></li>
+<li><a href="#downloads-and-this-website">Downloads and this website</a></li>
+<li><a href="#questions">Questions</a></li>
+</ul>
+  </nav>
+</div>
+<footer>
+  <div class="wrap">
+    <p>keyshroud · MIT · <a href="https://github.com/dinhkarate/keyshroud">GitHub</a> · <a href="https://www.npmjs.com/package/keyshroud">npm</a> · <a href="/llms.txt">llms.txt</a> · Not affiliated with Anthropic, Bitwarden, Inc. or any vendor named here.</p>
+  </div>
+</footer>
+<script src="/docs/docs.js" defer></script>
+</body>
+</html>

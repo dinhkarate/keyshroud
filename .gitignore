@@ -1,5 +1,6 @@
 node_modules/
 dist/
+standalone/
 .npm/
 *.log
 .env
@@ -27,3 +28,4 @@ docs/*
 !docs/ci-and-docker.md
 !docs/rotate-a-key.md
 !docs/troubleshooting.md
+!docs/privacy.md

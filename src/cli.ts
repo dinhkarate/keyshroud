@@ -146,7 +146,7 @@ async function terminalWindow(file: string | undefined): Promise<void> {
   const words = request.argv.filter((arg, index, all) => arg !== "--notes" && all[index - 1] !== "--notes").map((arg) => /^[\w@%+=:,./-]+$/.test(arg) ? arg : shellQuote(arg));
   console.log(`${BRAND.name}: asked from ${shown(request.from)}\nThis window runs the command below; what you type here goes to ${BRAND.name} only.\n\n$ ${shown([BRAND.bin, ...words].join(" "))}\n`);
   const code = await new Promise<number>((done) => {
-    const child = spawn(process.execPath, [...process.execArgv, fileURLToPath(import.meta.url), ...request.argv], {
+    const child = spawn(...core.selfCommand(request.argv), {
       stdio: "inherit", cwd: existsSync(request.cwd) ? request.cwd : undefined,
       env: { ...process.env, ...request.env, [`${BRAND.envPrefix}_DIALOG`]: "on", [`${BRAND.envPrefix}_TERMINAL_OUTPUT`]: `${base}.out` },
     });
@@ -1086,7 +1086,11 @@ async function main(): Promise<void> {
     console[name] = (...parts: unknown[]) => { try { appendFileSync(kept, `${parts.join(" ")}\n`, { mode: 0o600 }); } catch {} write(...parts); };
   }
   if (command === "_terminal") { await terminalWindow(args[0]); return; }
-  if (!command || command === "--help" || command === "-h" || command === "help") { console.log(usage); if (!command) process.exitCode = 2; return; }
+  // The standalone executable has no `node -e` for the timers.
+  if (core.STANDALONE && command === "_timer" && Object.hasOwn(core.LOCK_TIMERS, args[0] ?? "")) {
+    new Function("require", core.LOCK_TIMERS[args[0] as keyof typeof core.LOCK_TIMERS])(process.getBuiltinModule); return;
+  }
+  if (!command || command === "--help" || command === "-h" || command === "help") { console.log(usage); return; }
   if (command === "--version" || command === "-v") {
     const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
     console.log(pkg.version); return;
@@ -1292,7 +1296,8 @@ async function main(): Promise<void> {
       const ttl = valueAfter(args, "--ttl-ms"); if (ttl && !/^\d+$/.test(ttl)) fail(usage, 2);
       const changed = await changeSettings(settingsPath, (settings) => {
         if (settings.apiKeyHelper && !args.includes("--force")) return false;
-        const cliPath = fileURLToPath(import.meta.url); settings.apiKeyHelper = `${shellQuote(process.execPath)} ${shellQuote(cliPath)} api-key --item ${shellQuote(itemName)}`;
+        const self = core.STANDALONE ? [process.execPath] : [process.execPath, fileURLToPath(import.meta.url)];
+        settings.apiKeyHelper = `${self.map(shellQuote).join(" ")} api-key --item ${shellQuote(itemName)}`;
         if (ttl) settings.env = { ...(settings.env as Record<string, unknown> ?? {}), CLAUDE_CODE_API_KEY_HELPER_TTL_MS: ttl };
         return true;
       });

@@ -487,7 +487,8 @@ keyshroud reads them where they are and never writes there.
 **How do I back up the local vault?** `keyshroud backup`. A plain copy of `vault.json` is not a
 backup: it opens only with its key, which stays in this machine's key store.
 
-**Does it work on Windows?** Yes, tested on Windows 10 with Node 22; the guard is macOS and Linux only.
+**Does it work on Windows?** Yes: with npm as above, or with [the Windows installer](https://github.com/dinhkarate/keyshroud-packages/releases/latest),
+which needs no Node.js. The guard is macOS and Linux only.
 
 More, including CI, Docker and upgrading from 0.7: [docs/faq.md](docs/faq.md).
 
@@ -510,6 +511,7 @@ The same pages, easier to read, are at [keyshroud.dev/docs](https://keyshroud.de
 | [CLI reference](docs/cli.md) | Every command, reference form, exit code and environment variable |
 | [How it works](docs/how-it-works.md) | Wiring, unlocking, resolving, injecting, redacting |
 | [Security model](docs/security.md) | Guarantees we test for, and known limits |
+| [Privacy](docs/privacy.md) | What is kept on your computer, and what leaves it |
 | [FAQ](docs/faq.md) | Windows, upgrading, short answers |
 | [Agent setup guide](https://keyshroud.dev/install.md) | Step-by-step install written for AI agents |
 

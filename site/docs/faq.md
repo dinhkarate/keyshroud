@@ -73,9 +73,11 @@ Code's documentation on 2026-11-15.)
 **Why not just `.gitignore` my `.env`?** That stops commits, not reads. Agents read `.env`
 to debug, and whatever they read goes to the model provider.
 
-**Does it work on Windows?** Yes, tested on Windows 10 with Node 22. The local vault keeps its key
-with DPAPI, bound to your Windows account. `bw` and other npm CLIs (`.cmd` shims) run without a shell,
-the unlock dialog is a small PowerShell window, and sessions end after 30 minutes like elsewhere. Files in
+**Does it work on Windows?** Yes: with npm as on other systems, or with
+[the Windows installer](https://github.com/dinhkarate/keyshroud-packages/releases/latest), whose
+`keyshroud.exe` needs no Node.js (x64). The local vault keeps its key with DPAPI, bound to your Windows
+account. `bw` and other npm CLIs (`.cmd` shims) run without a shell, the unlock dialog is a small
+PowerShell window, and sessions end after 30 minutes like elsewhere. Files in
 `%USERPROFILE%\.config\keyshroud` are protected by your profile's ACL (you, SYSTEM, Administrators), not
 by `0600`. One gap: over an SSH session with a terminal (`ssh -t`), Windows ends the lock timer when the
 SSH session closes, so that session ends on the next keyshroud call instead. There is no keychain support

@@ -7,10 +7,10 @@ import { dirname } from "node:path";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildRedactIndex, createIndexFeed, redactWithIndex } from "../src/redact.ts";
-import { runCli, sandbox, type Sandbox } from "./helpers.ts";
+import { CLI, NODE, NOT_ON_WINDOWS, runCli, sandbox, type Sandbox } from "./helpers.ts";
 
 const TOKEN = "ghp_GUARD0123456789abcdefXYZ";
-const posix = { skip: process.platform === "win32" };
+const posix = { skip: NOT_ON_WINDOWS };
 
 const blank = () => sandbox([], { blank: true });
 const settingsFile = (box: Sandbox) => join(box.env.HOME, ".claude", "settings.json");
@@ -193,8 +193,7 @@ test("a value that joins the index while the command runs is masked; with no ind
   assert.equal(await plain.out(), `nothing knows ${TOKEN}\n`);
 
   // `get` adds what it is about to print: the pump was started before that.
-  const cli = process.env.KEYSHROUD_TEST_CLI ? join(process.cwd(), process.env.KEYSHROUD_TEST_CLI) : new URL("../src/cli.ts", import.meta.url).pathname;
-  const got = await shell(box, launcher, `sleep 0.3; "${process.env.KEYSHROUD_TEST_NODE || process.execPath}" "${cli}" get keyshroud://GitHub; echo; exit 1`);
+  const got = await shell(box, launcher, `sleep 0.3; "${NODE}" "${CLI}" get keyshroud://GitHub; echo; exit 1`);
   assert.equal(got.code, 1);
   assert.equal(await got.out(), "<redacted:GitHub>\n");
 });

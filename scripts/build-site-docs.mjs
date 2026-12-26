@@ -29,6 +29,7 @@ const GROUPS = [
     ["cli", "CLI reference", "Every command, reference form, exit code and environment variable."],
     ["how-it-works", "How it works", "Wiring, unlocking, resolving, injecting, redacting."],
     ["security", "Security model", "The guarantees we test for, and the known limits."],
+    ["privacy", "Privacy", "What keyshroud keeps on your computer, and what leaves it."],
     ["faq", "FAQ", "Short answers: servers, CI, Windows, upgrading."],
   ]],
 ];

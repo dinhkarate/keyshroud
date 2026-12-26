@@ -486,7 +486,8 @@ keyshroud đọc chúng tại chỗ và không bao giờ ghi vào đó.
 **Sao lưu vault cục bộ thế nào?** `keyshroud backup`. Một bản chép thường của `vault.json` không phải
 bản sao lưu: nó chỉ mở bằng khoá của nó, khoá này ở lại trong key store của máy này.
 
-**Chạy trên Windows được không?** Được, đã test trên Windows 10 với Node 22; guard chỉ có trên macOS và Linux.
+**Chạy trên Windows được không?** Được: cài bằng npm như trên, hoặc dùng [bộ cài Windows](https://github.com/dinhkarate/keyshroud-packages/releases/latest),
+không cần Node.js. Guard chỉ có trên macOS và Linux.
 
 Thêm, gồm CI, Docker và nâng cấp từ 0.7: [docs/faq.md](../docs/faq.md).
 
@@ -509,6 +510,7 @@ Các trang này cũng có ở [keyshroud.dev/docs](https://keyshroud.dev/docs/),
 | [Tham chiếu CLI](../docs/cli.md) | Mọi lệnh, dạng tham chiếu, exit code và biến môi trường |
 | [Cách hoạt động](../docs/how-it-works.md) | Nối, mở khoá, phân giải, inject, che |
 | [Mô hình bảo mật](../docs/security.md) | Các bảo đảm chúng tôi test, và giới hạn đã biết |
+| [Quyền riêng tư](../docs/privacy.md) | Những gì được giữ trên máy bạn, và những gì rời khỏi máy |
 | [Hỏi đáp](../docs/faq.md) | Windows, nâng cấp, các câu trả lời ngắn |
 | [Hướng dẫn cài cho agent](https://keyshroud.dev/install.md) | Hướng dẫn từng bước viết cho AI agent |
 

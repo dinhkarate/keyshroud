@@ -42,7 +42,7 @@
     { "@type": "Question", "name": "Doesn't Claude Code do this itself?", "acceptedAnswer": { "@type": "Answer", "text": "Partly, and differently. Claude Code can deny reads of files such as .env, and its sandbox can show a command a placeholder for a credential and put the real value on requests to hosts you allow. It has no secret store and does not rewrite what a tool prints. keyshroud is the store, works the same across agents, and masks output; the two combine." } },
     { "@type": "Question", "name": "Why not just .gitignore my .env?", "acceptedAnswer": { "@type": "Answer", "text": "That stops commits, not reads. Agents read .env to debug, and whatever they read goes to the model provider." } },
     { "@type": "Question", "name": "We use HashiCorp Vault, AWS or 1Password at work. Do I have to move the secrets?", "acceptedAnswer": { "@type": "Answer", "text": "No. keyshroud reads them where they are, with the sign-in you already have, and never writes there." } },
-    { "@type": "Question", "name": "Does it work on Windows?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, tested on Windows 10 with Node 22. The local vault keeps its key with DPAPI. The guard for failed commands is macOS and Linux only." } }
+    { "@type": "Question", "name": "Does it work on Windows?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, with npm or with a Windows installer that needs no Node.js. The local vault keeps its key with DPAPI. The guard for failed commands is macOS and Linux only." } }
   ]
 }
 </script>
@@ -766,7 +766,7 @@ curl: (22) error: 401</div>
     <details><summary>Doesn&#8217;t Claude Code do this itself?</summary><p>Partly, and differently. Claude Code can deny reads of files such as <code>.env</code>, and its sandbox can show a command a placeholder for a credential and put the real value on requests to hosts you allow. It has no secret store and does not rewrite what a tool prints. keyshroud is the store, works the same across agents, and masks output; the two combine.</p></details>
     <details><summary>Why not just <code>.gitignore</code> my <code>.env</code>?</summary><p>That stops commits, not reads. Agents read <code>.env</code> to debug, and whatever they read goes to the model provider.</p></details>
     <details><summary>We use HashiCorp Vault, AWS or 1Password at work. Do I have to move the secrets?</summary><p>No. keyshroud reads them where they are, with the sign-in you already have, and never writes there.</p></details>
-    <details><summary>Does it work on Windows?</summary><p>Yes, tested on Windows 10 with Node 22. The local vault keeps its key with DPAPI. The guard for failed commands is macOS and Linux only.</p></details>
+    <details><summary>Does it work on Windows?</summary><p>Yes, with npm or with a Windows installer that needs no Node.js. The local vault keeps its key with DPAPI. The guard for failed commands is macOS and Linux only.</p></details>
   </div>
 </section>
 

@@ -29,6 +29,7 @@ test("keyshroud:// and local:// both name local vault items; local:// is written
   assert.equal(formatRef(parseRef("local://a%2Fb")!), "keyshroud://a%2Fb");
   assert.deepEqual(parseRef("!keyshroud get 'local://Item'"), { item: "Item", field: "password", scheme: "local" });
   for (const raw of ["keyshroud:///x", "local:///var/data"]) assert.equal(parseRef(raw), null);
+  for (const self of ["keyshroud.cmd", "keyshroud.exe", "C:\\Users\\me\\AppData\\Local\\Programs\\keyshroud\\bin\\keyshroud.exe"]) assert.deepEqual(parseRef(`!${self} get 'local://Item'`), { item: "Item", field: "password", scheme: "local" });
 });
 
 test("source references: one shape, the key after #, parameters after ?, op:// as 1Password writes it", () => {

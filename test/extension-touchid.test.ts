@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { join } from "node:path";
-import { runCli, sandbox } from "./helpers.ts";
+import { NOT_ON_WINDOWS, runCli, sandbox } from "./helpers.ts";
 
 const VALUE = "value-touchid-0123456789abcdef";
 
-test("pi extension with a Touch ID vault: lock and the session's end take values out of pi; unlock brings them back", { skip: process.platform === "win32" }, async () => {
+test("pi extension with a Touch ID vault: lock and the session's end take values out of pi; unlock brings them back", { skip: NOT_ON_WINDOWS }, async () => {
   const box = await sandbox([], { blank: true });
   const env = { KEYSHROUD_VAULT_KEY: "secure-enclave", FAKE_DIALOG_LOG: join(box.dir, "dialog.log") };
   const approve = { ...env, FAKE_DIALOG_VALUE: "ok" };
