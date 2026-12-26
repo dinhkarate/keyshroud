@@ -693,6 +693,9 @@ const FAKE_POWERSHELL = `#!/usr/bin/env node
 const fs = require("node:fs");
 const args = process.argv.slice(2);
 const script = Buffer.from(args[args.indexOf("-EncodedCommand") + 1], "base64").toString("utf16le");
+// The first cmdlet can cost PowerShell 12 s and more (it looks through every module): none is used.
+const cmdlet = /\\b[A-Z][a-z]+-[A-Z][A-Za-z]+/.exec(script);
+if (cmdlet) { process.stderr.write("cmdlet " + cmdlet[0]); process.exit(1); }
 const input = fs.readFileSync(0, "utf8").trim();
 const entropy = process.env.KEYSHROUD_VAULT_ID;
 if (process.env.FAKE_DPAPI_DENIED) { process.stderr.write("Exception calling \\"Unprotect\\": \\"Access is denied.\\""); process.exit(1); }

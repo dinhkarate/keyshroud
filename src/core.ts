@@ -92,6 +92,9 @@ const windowsResolved = new Map<string, { file: string; script?: string } | null
 // Windows system tools by absolute path: a bare name is looked up in the current directory first.
 export const SYSTEM32 = join(process.env.SystemRoot ?? "C:\\Windows", "System32");
 const POWERSHELL = join(SYSTEM32, "WindowsPowerShell", "v1.0", "powershell.exe");
+// Our PowerShell scripts call no cmdlet, not even Add-Type or New-Object: for the first one, PowerShell
+// looks through every installed module when it has no cache of them, 12 s and more on a fresh machine.
+const loadAssembly = (name: string, token: string) => `[void][Reflection.Assembly]::Load('${name}, Version=4.0.0.0, Culture=neutral, PublicKeyToken=${token}')`;
 
 // Every file a command's name can stand for on Windows, in the order they are tried.
 function windowsCandidates(command: string, env: NodeJS.ProcessEnv = process.env): string[] {
@@ -1907,19 +1910,20 @@ async function nativePasswordDialog(text: string, button: "Save" | "Unlock"): Pr
 // A small Windows Forms password dialog. The value goes to stdout as UTF-8.
 function windowsDialogScript(button: "Save" | "Unlock"): string {
   return [
-    "Add-Type -AssemblyName System.Windows.Forms, System.Drawing",
-    "[Console]::OutputEncoding = New-Object Text.UTF8Encoding $false",
+    loadAssembly("System.Windows.Forms", "b77a5c561934e089"),
+    loadAssembly("System.Drawing", "b03f5f7f11d50a3a"),
+    "[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)",
     "[Windows.Forms.Application]::EnableVisualStyles()",
-    "$f = New-Object Windows.Forms.Form",
+    "$f = [Windows.Forms.Form]::new()",
     "$f.Text = 'keyshroud'; $f.TopMost = $true; $f.FormBorderStyle = 'FixedDialog'; $f.MaximizeBox = $false; $f.MinimizeBox = $false",
-    `if ($env:${P}_DIALOG_ICON) { try { $f.Icon = New-Object Drawing.Icon $env:${P}_DIALOG_ICON } catch {} }`,
-    "$f.StartPosition = 'CenterScreen'; $f.AutoSize = $true; $f.AutoSizeMode = 'GrowAndShrink'; $f.Padding = New-Object Windows.Forms.Padding 12",
-    "$p = New-Object Windows.Forms.FlowLayoutPanel; $p.FlowDirection = 'TopDown'; $p.AutoSize = $true",
-    `$l = New-Object Windows.Forms.Label; $l.Text = $env:${P}_DIALOG_TEXT; $l.AutoSize = $true; $l.MaximumSize = New-Object Drawing.Size 440, 0`,
-    "$t = New-Object Windows.Forms.TextBox; $t.UseSystemPasswordChar = $true; $t.Width = 440",
-    "$r = New-Object Windows.Forms.FlowLayoutPanel; $r.AutoSize = $true",
-    `$ok = New-Object Windows.Forms.Button; $ok.Text = '${button}'; $ok.DialogResult = 'OK'`,
-    "$no = New-Object Windows.Forms.Button; $no.Text = 'Cancel'; $no.DialogResult = 'Cancel'",
+    `if ($env:${P}_DIALOG_ICON) { try { $f.Icon = [Drawing.Icon]::new($env:${P}_DIALOG_ICON) } catch {} }`,
+    "$f.StartPosition = 'CenterScreen'; $f.AutoSize = $true; $f.AutoSizeMode = 'GrowAndShrink'; $f.Padding = [Windows.Forms.Padding]::new(12)",
+    "$p = [Windows.Forms.FlowLayoutPanel]::new(); $p.FlowDirection = 'TopDown'; $p.AutoSize = $true",
+    `$l = [Windows.Forms.Label]::new(); $l.Text = $env:${P}_DIALOG_TEXT; $l.AutoSize = $true; $l.MaximumSize = [Drawing.Size]::new(440, 0)`,
+    "$t = [Windows.Forms.TextBox]::new(); $t.UseSystemPasswordChar = $true; $t.Width = 440",
+    "$r = [Windows.Forms.FlowLayoutPanel]::new(); $r.AutoSize = $true",
+    `$ok = [Windows.Forms.Button]::new(); $ok.Text = '${button}'; $ok.DialogResult = 'OK'`,
+    "$no = [Windows.Forms.Button]::new(); $no.Text = 'Cancel'; $no.DialogResult = 'Cancel'",
     "$r.Controls.AddRange(@($ok, $no)); $p.Controls.AddRange(@($l, $t, $r)); $f.Controls.Add($p)",
     "$f.AcceptButton = $ok; $f.CancelButton = $no",
     "$f.Add_Shown({ $f.Activate(); $t.Focus() })",
@@ -2512,7 +2516,7 @@ function dpapi(op: "protect" | "unprotect", input: string, id: string): Promise<
   const script = [
     "$ErrorActionPreference = 'Stop'",
     "$ProgressPreference = 'SilentlyContinue'",
-    "Add-Type -AssemblyName System.Security",
+    loadAssembly("System.Security", "b03f5f7f11d50a3a"),
     "$in = [Console]::In.ReadToEnd().Trim()",
     `$e = [Text.Encoding]::UTF8.GetBytes($env:${P}_VAULT_ID)`,
     op === "protect"
@@ -2521,7 +2525,7 @@ function dpapi(op: "protect" | "unprotect", input: string, id: string): Promise<
   ].join("\n");
   return new Promise((resolve, reject) => {
     const child = execFile(POWERSHELL, ["-NoProfile", "-NonInteractive", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")],
-      // PowerShell can take a minute to start on a slow or busy machine (seen on a fresh Windows 11 VM).
+      // Long: PowerShell itself can be slow to start on a busy machine.
       { windowsHide: true, timeout: DPAPI_TIMEOUT_MS, maxBuffer: 1024 * 1024, env: childEnv({ [`${P}_VAULT_ID`]: id }) }, (error, stdout, stderr) => {
         const out = String(stdout ?? "").trim();
         // A key-based SSH login has no Windows password, so DPAPI may not reach the account's key; seen on Windows 10,

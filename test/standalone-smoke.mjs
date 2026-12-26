@@ -128,7 +128,10 @@ await check(`add --stdin to the local vault (${WIN ? "DPAPI" : "passphrase"}); l
   }
 });
 await check("run: the child gets the value, output is masked, exit code passes through", async () => {
+  const began = Date.now();
   const result = await ks(main, ["run", "--", process.execPath, CHILD, "print", "7"]);
+  // A new profile has no module cache: a cmdlet in the DPAPI script would take 12 s and more here.
+  ok(Date.now() - began < 8000, `it took ${Date.now() - began} ms`);
   hidden(result);
   ok(result.code === 7, `exit ${result.code}, not 7`);
   ok(result.stdout.includes(`value=${MASK}`) && result.stderr.includes(`err=${MASK}`), "stdout or stderr is not masked");
