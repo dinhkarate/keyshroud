@@ -113,6 +113,8 @@ New-Item -ItemType Directory -Force "$HOME\.agents\skills" | Out-Null
 Copy-Item -Recurse -Force "$(npm root -g)\keyshroud\skills\keyshroud" "$HOME\.agents\skills\"
 ```
 
+(Installed with the Windows installer, the skill is in `$env:LOCALAPPDATA\Programs\keyshroud\skills\keyshroud`.)
+
 Claude Code on macOS or Linux, optional: the plugin's hook cannot rewrite the output of a command
 that fails. `keyshroud claude-guard` closes that gap: Claude Code then starts its shell through
 keyshroud, and everything a Bash command prints is masked. It changes `~/.claude/settings.json`

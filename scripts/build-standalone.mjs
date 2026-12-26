@@ -50,11 +50,15 @@ function named(data) {
 const work = mkdtempSync(join(tmpdir(), "keyshroud-standalone-"));
 try {
   // One CommonJS file. Each module's import.meta.url becomes the executable's URL (core.ts knows
-  // the standalone executable by that); started through a link, its files are beside the real one.
+  // the standalone executable by that). Started through a link, its files are beside the real one;
+  // a program that starts it by a \\?\ path (some do) gives it that form of its own path.
   const bundle = await build({
     entryPoints: [join(from, "dist", "cli.js")], bundle: true, write: false, platform: "node", format: "cjs",
     target: `node${process.versions.node}`, logLevel: "warning", define: { "import.meta.url": "__executableUrl" },
-    banner: { js: `process.execPath = require("node:fs").realpathSync(process.execPath);\nconst __executableUrl = require("node:url").pathToFileURL(process.execPath).href;` },
+    banner: { js: [
+      String.raw`process.execPath = require("node:fs").realpathSync(process.execPath.replace(/^\\\\\?\\(UNC\\)?/, (_, unc) => unc ? "\\\\" : ""));`,
+      `const __executableUrl = require("node:url").pathToFileURL(process.execPath).href;`,
+    ].join("\n") },
   });
   const main = join(work, "keyshroud.cjs");
   writeFileSync(main, bundle.outputFiles[0].text.replace(/^#!.*\n/, ""));

@@ -207,7 +207,9 @@ for (const where of ["on PATH", "beside the shim", "nowhere"]) {
 await check("the lock timer removes an ended session with no other keyshroud command", async () => {
   const box = sandbox({ KEYSHROUD_LOCK_TIMER: "1", KEYSHROUD_SESSION_TTL_MS: "5000" });
   passphraseVault(box);
-  await good(box, ["unlock", "--stdin"], `${PASS}\n`);
+  // Started by a \\?\ path, as some programs do: it must still know itself, or no timer starts.
+  const unlocked = await run(WIN ? `\\\\?\\${EXE}` : EXE, ["unlock", "--stdin"], box, `${PASS}\n`);
+  ok(unlocked.code === 0, `unlock ended with ${unlocked.code}`);
   const session = join(box.config, "vault.session");
   ok(fs.existsSync(session), "unlock left no session file");
   for (const deadline = Date.now() + 25000; fs.existsSync(session) && Date.now() < deadline;) await sleep(200);

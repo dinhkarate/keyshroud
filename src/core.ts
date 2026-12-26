@@ -1872,7 +1872,7 @@ export async function readSecretFromDialog(opts: { itemName: string; envName?: s
     `Vault item: ${opts.itemName}`,
     `Asked from: ${await askedFrom()}`,
     "",
-    "This is not a login prompt. Never enter your vault master password or your Mac password here.",
+    "This is not a login prompt. Never enter your vault master password or this computer's password here.",
     ...(opts.command && opts.command === oneLine(opts.command, 300) ? ownTerminal(opts.command) : []),
   ].join("\n");
   return nativePasswordDialog(text, "Save");
