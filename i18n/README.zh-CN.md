@@ -19,6 +19,8 @@ keyshroud 让 Claude Code、Codex、Cursor、Cline、OpenCode、Gemini CLI、pi 
 [![Node](https://img.shields.io/node/v/keyshroud.svg)](../package.json)
 [![dinhkarate/keyshroud MCP server](https://glama.ai/mcp/servers/dinhkarate/keyshroud/badges/score.svg)](https://glama.ai/mcp/servers/dinhkarate/keyshroud)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-dinhkarate-keyshroud-8f285da9/badge.svg)](https://www.tensorblock.co/mcp/servers/github-dinhkarate-keyshroud-8f285da9)
+
 [快速开始](#快速开始) · [密钥存储位置](#密钥存储位置) · [支持的智能体](#支持的智能体) · [最小权限](#最小权限) · [CLI](#cli-参考) · [对比](#与其他方案的比较) · [安全模型](#安全模型) · [常见问题](#常见问题) · [文档](#文档) · [网站](https://keyshroud.dev)
 
 [🇬🇧 English](../README.md) · [🇻🇳 Tiếng Việt](README.vi.md) · [🇨🇳 简体中文](README.zh-CN.md) · [🇯🇵 日本語](README.ja-JP.md)

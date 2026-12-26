@@ -20,6 +20,8 @@ API キーを必要とするコマンドを実行でき、シークレットの�
 [![Node](https://img.shields.io/node/v/keyshroud.svg)](../package.json)
 [![dinhkarate/keyshroud MCP server](https://glama.ai/mcp/servers/dinhkarate/keyshroud/badges/score.svg)](https://glama.ai/mcp/servers/dinhkarate/keyshroud)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-dinhkarate-keyshroud-8f285da9/badge.svg)](https://www.tensorblock.co/mcp/servers/github-dinhkarate-keyshroud-8f285da9)
+
 [クイックスタート](#クイックスタート) · [シークレットの保存場所](#シークレットの保存場所) · [対応エージェント](#対応エージェント) · [最小権限](#最小権限) · [CLI](#cli-リファレンス) · [比較](#他のツールとの比較) · [セキュリティモデル](#セキュリティモデル) · [FAQ](#よくある質問) · [ドキュメント](#ドキュメント) · [Web サイト](https://keyshroud.dev)
 
 [🇬🇧 English](../README.md) · [🇻🇳 Tiếng Việt](README.vi.md) · [🇨🇳 简体中文](README.zh-CN.md) · [🇯🇵 日本語](README.ja-JP.md)
