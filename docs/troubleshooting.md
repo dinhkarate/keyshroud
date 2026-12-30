@@ -40,6 +40,7 @@ Vaultwarden, have sessions of 30 minutes:
   ``The local vault is locked: run `keyshroud unlock` in a terminal``. Do that, then run the command again.
   ``No terminal and no dialog here (SSH, no display, or `keyshroud dialog off`)`` from `add` or `rotate` is the same situation:
   run it in a terminal, or pipe the value with `--stdin`.
+  Inside tmux or an Orca terminal keyshroud asks there instead, in a popup or a tab (see [the CLI page](cli.md)).
 - **You do not trust a window that asks for a secret**: you do not have to. Press Cancel and run the
   command the window shows in your own terminal, or turn the windows off with `keyshroud dialog off`.
   `keyshroud dialog terminal` is the middle way: the question comes in a terminal window that runs the command itself.

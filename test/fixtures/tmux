@@ -1,0 +1,11 @@
+#!/bin/sh
+# Fake tmux: `display-popup ... sh SCRIPT` and `split-window sh SCRIPT` run the script in the fake
+# terminal. FAKE_TMUX_OLD: no display-popup, as before tmux 3.2. FAKE_TMUX_LOG gets the subcommand.
+[ -n "$FAKE_TMUX_LOG" ] && echo "$1" >> "$FAKE_TMUX_LOG"
+case "$1" in
+  display-popup) [ -n "$FAKE_TMUX_OLD" ] && exit 1 ;;
+  split-window) ;;
+  *) exit 1 ;;
+esac
+for last; do :; done
+exec "$(dirname "$0")/fake-terminal" "$last"

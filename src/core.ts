@@ -1823,11 +1823,33 @@ function terminalOpeners(script: string): Array<[string, string[]]> {
   ];
 }
 
+// A terminal where the person already is: a popup of the tmux session the command runs in, a tab of
+// Orca. Unlike a window on the desktop, these reach someone who works on this machine from another one.
+function sessionOpeners(script: string): Array<[string, string[]]> {
+  if (process.platform === "win32") return [];
+  const quoted = `'${script.replaceAll("'", "'\\''")}'`;
+  return [
+    // tmux before 3.2 has no popup: a pane then, unless the popup already ran the request.
+    ...(process.env.TMUX ? [["sh", ["-c", 'tmux display-popup -E -w 90% -h 60% sh "$1" 2>/dev/null || { [ -e "${1%.command}.json" ] && tmux split-window sh "$1"; }', "sh", script]] as [string, string[]]] : []),
+    ...(process.env.ORCA_TERMINAL_HANDLE ? [[process.env.ORCA_CLI_COMMAND || "orca", ["terminal", "create", "--title", BRAND.name, "--focus", "--command", ` sh ${quoted}; exit`]] as [string, string[]]] : []),
+  ];
+}
+// A window on this machine's desktop is seen by nobody: an SSH session, or Linux without a display.
+function awayFromDesktop(): boolean {
+  return Boolean(process.env.SSH_CONNECTION || process.env.SSH_TTY) || (process.platform === "linux" && !process.env.DISPLAY && !process.env.WAYLAND_DISPLAY);
+}
+
+// `dialog terminal` asks in a terminal: the session's own (tmux, Orca) or a window on the desktop.
+// Without it the session's own terminal is still used where a dialog would not be seen: over SSH,
+// without a display, and in Orca, whose tabs are often watched from another machine.
 export async function runInTerminal(argv: string[]): Promise<{ code: number; output: string } | null> {
-  if (process.env.SSH_CONNECTION || process.env.SSH_TTY || (await dialogMode()) !== "terminal") return null;
+  const mode = await dialogMode();
+  if (mode === "off") return null;
   const base = join(CONFIG_DIR, `terminal-${randomBytes(8).toString("hex")}`);
   const script = `${base}.${process.platform === "win32" ? "cmd" : "command"}`;
-  const openers = terminalOpeners(script);
+  const ssh = Boolean(process.env.SSH_CONNECTION || process.env.SSH_TTY);
+  const openers = mode === "terminal" ? [...sessionOpeners(script), ...(ssh ? [] : terminalOpeners(script))]
+    : awayFromDesktop() || process.env.ORCA_TERMINAL_HANDLE ? sessionOpeners(script) : [];
   if (!openers.length || !existsSync(SELF_CLI)) return null;
   const quote = (text: string) => process.platform === "win32" ? `"${text}"` : `'${text.replaceAll("'", "'\\''")}'`;
   const words = selfCommand(["_terminal", `${base}.json`]).flat();
@@ -1846,10 +1868,13 @@ export async function runInTerminal(argv: string[]): Promise<{ code: number; out
       await writePrivateFile(script, process.platform === "win32" ? `@echo off\r\n%${P}_SELF% _terminal "%~dpn0.json"\r\npause\r\n` : `#!/bin/sh\nexec ${line}\n`);
       if (process.platform !== "win32") await chmod(script, 0o700);
       let opened = false;
+      // The opener ended with an error before anything ran: nothing was shown.
+      let refused = false;
       for (const [command, args] of openers) {
         const started = await new Promise<boolean>((resolve) => {
           const child = spawn(command, args, { detached: true, stdio: "ignore", env: childEnv(process.platform === "win32" ? { [`${P}_SELF`]: self } : {}), windowsVerbatimArguments: true });
           child.once("error", () => resolve(false));
+          child.once("exit", (status) => { if (status) refused = true; });
           child.once("spawn", () => { child.unref(); resolve(true); });
         });
         if (started) { opened = true; break; }
@@ -1864,7 +1889,7 @@ export async function runInTerminal(argv: string[]): Promise<{ code: number; out
         if (code !== null && Number.isInteger(code)) return { code, output: await readFile(`${base}.out`, "utf8").catch(() => "") };
         const pid = await readFile(`${base}.pid`, "utf8").then((text) => Number(text.trim()), () => 0);
         // No window came up at all: as where none can be opened.
-        if (!pid && Date.now() - began > 20_000) return null;
+        if (!pid && (Date.now() - began > 20_000 || (refused && existsSync(`${base}.json`)))) return null;
         let alive = !pid; if (pid) try { process.kill(pid, 0); alive = true; } catch {}
         if (alive) goneAt = 0; else if (!goneAt) goneAt = Date.now();
         if ((goneAt && Date.now() - goneAt > 1500) || Date.now() > deadline) throw new Error("Cancelled");

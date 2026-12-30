@@ -67,8 +67,9 @@ keyshroud cannot check the file first: use `--refs`, above all with a file you d
 `add` and `rotate` read the value from a masked prompt that shows `*` per
 character. Without a terminal (an agent's shell), they open a native hidden-input
 dialog instead (`osascript` on macOS, `zenity` or `kdialog` on Linux, PowerShell on Windows), so the agent
-can start the command and you only paste. Over SSH or without a display, pipe the
-value with `--stdin`.
+can start the command and you only paste. Over SSH or without a display no dialog can open: keyshroud
+asks in the session's own terminal when there is one (a tmux popup, an Orca tab; below), and otherwise
+you run the command in a terminal yourself or pipe the value with `--stdin`.
 
 The dialog carries the keyshroud icon and says who asked (`Asked from: Claude Code, in ~/project`: the
 agent as it names itself to the commands it runs, or the program that started the command) and what
@@ -86,6 +87,15 @@ as you would have typed it. You answer its masked prompt there; the value never 
 process the agent started, which only waits and then reports how the command ended. Closing the
 window is a cancel. Where no terminal window can be opened, the dialog is used. It is off unless you
 turn it on, and a terminal window is no proof either: it is a familiar place to type, not a verified one.
+
+Where a dialog on the desktop would be seen by nobody, keyshroud uses the terminal session the command
+runs in, with no setting: over SSH or on Linux without a display, inside tmux, it opens a popup of that
+tmux session (a pane before tmux 3.2); in an [Orca](https://github.com/stablyai/orca) terminal it opens
+an Orca tab, with a display too, because Orca tabs are often watched from another machine. The popup
+or tab runs the command as a terminal window does, and closes when you are done. `keyshroud dialog
+terminal` tries these before a window on the desktop; `keyshroud dialog off` turns them off as well.
+A plain SSH session without tmux has nowhere to show a prompt: there the command fails with the line
+that says to run it in a terminal.
 
 `add` refuses a name that is already wired to another item (exit `5`), before it asks for the value:
 `rotate --item` gives that item a new value, and `unwire --env NAME` frees the name for a new item.

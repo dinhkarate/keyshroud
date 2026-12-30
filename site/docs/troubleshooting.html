@@ -166,7 +166,8 @@ again by itself.</li>
 <li><strong>Over SSH or without a display</strong>, no dialog can open: the same line says
 <code>The local vault is locked: run `keyshroud unlock` in a terminal</code>. Do that, then run the command again.
 <code>No terminal and no dialog here (SSH, no display, or `keyshroud dialog off`)</code> from <code>add</code> or <code>rotate</code> is the same situation:
-run it in a terminal, or pipe the value with <code>--stdin</code>.</li>
+run it in a terminal, or pipe the value with <code>--stdin</code>.
+Inside tmux or an Orca terminal keyshroud asks there instead, in a popup or a tab (see <a href="/docs/cli">the CLI page</a>).</li>
 <li><strong>You do not trust a window that asks for a secret</strong>: you do not have to. Press Cancel and run the
 command the window shows in your own terminal, or turn the windows off with <code>keyshroud dialog off</code>.
 <code>keyshroud dialog terminal</code> is the middle way: the question comes in a terminal window that runs the command itself.</li>

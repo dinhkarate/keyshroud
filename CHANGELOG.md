@@ -3,6 +3,23 @@
 All notable changes are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.18.0] - 2026-12-30
+
+### Added
+- **A prompt you can reach when you work on a machine from another one.** A command an agent starts
+  has no terminal, and a dialog on the desktop of a machine you reach over SSH, or through Orca from
+  another computer, is seen by nobody. `add`, `rotate`, `source add`, `secrets_request` and a locked
+  vault now ask in the terminal session the command runs in: a popup of the tmux session (a pane
+  before tmux 3.2) over SSH or without a display, and a tab in an Orca terminal. It needs no
+  setting; `keyshroud dialog off` turns it off, and `keyshroud dialog terminal` tries these before
+  a window on the desktop. A plain SSH session without tmux still gets the line that says to run
+  the command in a terminal.
+
+### Changed
+- In an Orca terminal the prompt is an Orca tab instead of a dialog on the desktop, on every system.
+  When Orca cannot open one, the dialog is used as before.
+- Development dependencies: typebox 1.4.12, marked 18.4.4, pi-coding-agent and pi-tui 1.12.0.
+
 ## [0.17.1] - 2026-12-30
 
 ### Fixed

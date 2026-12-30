@@ -774,6 +774,57 @@ test("dialog terminal: a command without a terminal is answered in a terminal wi
   assert.deepEqual((await readdir(box.configDir)).filter((name) => name.startsWith("terminal-")), []);
 });
 
+test("away from the desktop a command without a terminal is answered in the session's own terminal: tmux, Orca", { skip: process.platform === "win32" }, async () => {
+  const box = await blank();
+  const log = join(box.dir, "terminal.log");
+  const calls = join(box.dir, "opener.log");
+  const env = { KEYSHROUD_VAULT_KEY: "passphrase", FAKE_TERMINAL_LOG: log, FAKE_TMUX_LOG: calls, FAKE_ORCA_LOG: calls };
+  const ssh = { ...env, SSH_CONNECTION: "10.0.0.2 50000 10.0.0.1 22" };
+  assert.equal((await runCliTtySteps(box, ["unlock"], [["New passphrase", PASS], ["Repeat it", PASS]], env)).code, 0);
+  const add = (name: string, value: string, extra: Record<string, string>) => runCli(box, ["add", "--env", name, "--item", `${name} item`], undefined,
+    { ...extra, CLAUDECODE: "1", FAKE_TERMINAL_WAIT: `Paste secret for ${name}`, FAKE_TERMINAL_TYPED: value });
+
+  // Over SSH with nothing to open: as before, the line that says what to do.
+  const none = await add("N_TOKEN", "none-zq-value-000", ssh);
+  assert.equal(none.code, 2);
+  assert.match(none.stderr, /No terminal and no dialog here/);
+
+  // In tmux over SSH: a popup, with no `dialog terminal` set.
+  const popup = await add("P_TOKEN", "popup-zq-value-111", { ...ssh, TMUX: "/tmp/tmux-1000/default,1,0" });
+  assert.equal(popup.code, 0, popup.stderr);
+  assert.match(popup.stdout, /created item=P_TOKEN item env=P_TOKEN .*\n\(entered in a terminal window\)\n$/);
+  assert.equal((await runCli(box, ["get", "P_TOKEN"], undefined, env)).stdout, "popup-zq-value-111");
+  // tmux before 3.2: a pane.
+  const pane = await add("O_TOKEN", "pane-zq-value-222", { ...ssh, TMUX: "/tmp/tmux-1000/default,1,0", FAKE_TMUX_OLD: "1" });
+  assert.equal(pane.code, 0, pane.stderr);
+  assert.equal((await readFile(calls, "utf8")), "display-popup\ndisplay-popup\nsplit-window\n");
+  // In Orca: a tab, with a display too (the tab is often watched from another machine).
+  const tab = await add("R_TOKEN", "orca-zq-value-333", { ...env, DISPLAY: ":0", ORCA_TERMINAL_HANDLE: "term_1", FAKE_DIALOG_VALUE: "from-the-dialog-444" });
+  assert.equal(tab.code, 0, tab.stderr);
+  assert.equal((await runCli(box, ["get", "R_TOKEN"], undefined, env)).stdout, "orca-zq-value-333");
+  assert.match(await readFile(calls, "utf8"), /terminal create --title keyshroud --focus --command  sh '.*terminal-[0-9a-f]{16}\.command'; exit\n$/);
+  // Orca cannot be reached: the dialog, at once.
+  const began = Date.now();
+  const fallback = await add("F_TOKEN", "unused", { ...env, DISPLAY: ":0", ORCA_TERMINAL_HANDLE: "term_1", FAKE_ORCA_FAIL: "1", FAKE_DIALOG_VALUE: "from-the-dialog-555" });
+  assert.equal(fallback.code, 0, fallback.stderr);
+  assert.ok(Date.now() - began < 15_000, "no wait for a tab that never came");
+  assert.equal((await runCli(box, ["get", "F_TOKEN"], undefined, env)).stdout, "from-the-dialog-555");
+  // `dialog off`: nothing is opened.
+  const off = await add("X_TOKEN", "unused", { ...ssh, TMUX: "/tmp/tmux-1000/default,1,0", KEYSHROUD_DIALOG: "off" });
+  assert.equal(off.code, 2);
+
+  // The popup is closed without an answer: a cancel, and no pane after it.
+  const closed = await runCli(box, ["add", "--env", "C_TOKEN", "--item", "C item"], undefined,
+    { ...ssh, TMUX: "/tmp/tmux-1000/default,1,0", FAKE_TERMINAL_WAIT: "Paste secret for C_TOKEN", FAKE_TERMINAL_CLOSE: "1" });
+  assert.notEqual(closed.code, 0);
+  assert.match(await readFile(calls, "utf8"), /display-popup\n$/);
+
+  const shown = await readFile(log, "utf8");
+  assert.match(shown, /asked from Claude Code, in \S/);
+  for (const value of ["popup-zq-value-111", "pane-zq-value-222", "orca-zq-value-333"]) assert.ok(!(popup.stdout + pane.stdout + tab.stdout + shown).includes(value));
+  assert.deepEqual((await readdir(box.configDir)).filter((name) => name.startsWith("terminal-")), []);
+});
+
 test("MCP on a blank machine: instructions, vault_status and secrets_request use the local vault", async () => {
   const box = await blank();
   const server = mcpServer(box, { DISPLAY: ":0", FAKE_DIALOG_VALUE: "mcp-value-98765" });
