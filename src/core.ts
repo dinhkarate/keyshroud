@@ -300,6 +300,29 @@ export function childEnv(extra: Record<string, string> = {}, drop: string[] = []
   return env;
 }
 
+// NODE_DEBUG makes Node.js print what a process handles to its stderr, unmasked: the environment of
+// every program it starts (the injected values, a bw session, a master password), the headers of
+// a request to a team vault, what a command printed. So the CLI never runs with it: it starts
+// itself again without the variable (see cli.ts) and keeps the value under this name for the
+// commands `run` and `secrets_run` start, whose own debug lines are masked like the rest.
+export const NODE_DEBUG_KEPT = `${P}_NODE_DEBUG`;
+export function withoutNodeDebug(from: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  const env = { ...from };
+  let kept: string | undefined;
+  // Windows: whatever the case it was set in.
+  for (const name of Object.keys(env)) if (name.toUpperCase() === "NODE_DEBUG") { kept = env[name] || kept; delete env[name]; }
+  if (kept) env[NODE_DEBUG_KEPT] = kept;
+  return env;
+}
+// The environment of a command the user asked to run: childEnv, and NODE_DEBUG as they had set it.
+export function commandEnv(extra: Record<string, string> = {}, drop: string[] = []): Record<string, string> {
+  const env = childEnv(extra, drop);
+  const kept = env[NODE_DEBUG_KEPT];
+  delete env[NODE_DEBUG_KEPT];
+  if (kept && !Object.keys(env).some((name) => name.toUpperCase() === "NODE_DEBUG")) env.NODE_DEBUG = kept;
+  return env;
+}
+
 // `secrets`: values inside `input` (which bw gets encoded), kept out of an error as well.
 export async function bw(args: string[], opts: { input?: string; session?: string; secrets?: string[] } = {}): Promise<string> {
   const session = opts.session ?? process.env.BW_SESSION;

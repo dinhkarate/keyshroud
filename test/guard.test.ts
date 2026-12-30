@@ -147,6 +147,16 @@ test("a command that fails is masked as it prints, and keeps its exit status", p
   assert.equal(await split.out(), "out <redacted:GH_TOKEN>\n");
   assert.equal(await split.err(), "err <redacted:GH_TOKEN>\n");
 
+  // NODE_DEBUG in Claude Code's environment: the guard and its pump print nothing of what they read,
+  // and the command still has the variable.
+  for (const debug of ["*", "stream"]) {
+    const noisy = await shell(box, launcher, 'echo "t=$SECRET_FOR_TEST d=$NODE_DEBUG k=${KEYSHROUD_NODE_DEBUG:-none}"; exit 4', { env: { NODE_DEBUG: debug } });
+    assert.equal(noisy.code, 4);
+    const text = await noisy.out();
+    assert.ok(!text.includes(TOKEN) && !text.includes(Buffer.from(TOKEN).toString("hex").replace(/(..)/g, "$1 ").trim()), text.slice(0, 2000));
+    assert.match(text, new RegExp(`t=<redacted:GH_TOKEN> d=${debug === "*" ? "\\*" : debug} k=none\n`));
+  }
+
   // A value written in two parts, and one that is the last thing printed, with no line end.
   const parts = await shell(box, launcher, 'printf "a %s" "${SECRET_FOR_TEST%????????}"; sleep 0.05; printf "%s b\\n%s" "${SECRET_FOR_TEST#????????????????????}" "$SECRET_FOR_TEST"; exit 1');
   assert.equal(parts.code, 1);

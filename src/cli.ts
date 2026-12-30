@@ -11,7 +11,7 @@ import { BRAND } from "./brand.ts";
 import * as core from "./core.ts";
 import { runClaudeHook } from "./hooks.ts";
 import { serveMcp } from "./mcp.ts";
-import { buildRedactIndex, compileIndexSearch, createRedactor, createRedactStream, type RedactIndex } from "./redact.ts";
+import { MIN_REDACT_LENGTH, buildRedactIndex, compileIndexSearch, createRedactor, createRedactStream, type RedactIndex } from "./redact.ts";
 import { ENV_NAME_RE, SOURCE_SCHEMES, formatRef, isLoaderEnvName, isRef, isSourceRef, itemNameProblem, looksSecret, parseDotenvStrict, parseRef, refFor, type DotenvEntry, type SecretRef } from "./refs.ts";
 import { sourceAddress, type InfisicalSource, type VaultSource } from "./sources.ts";
 import type { VaultKeyType } from "./vault.ts";
@@ -294,7 +294,7 @@ async function runCommand(args: string[]): Promise<void> {
   try { target = core.invocation(command, commandArgs); } catch (error) { console.error(error instanceof Error ? error.message : String(error)); process.exitCode = 127; return; }
   let child: ReturnType<typeof spawn>;
   // An error about the environment or the arguments could quote one of them.
-  try { child = spawn(target.command, target.args, { stdio: mask ? ["inherit", "pipe", "pipe"] : "inherit", env: core.childEnv(env.values, dropped), windowsVerbatimArguments: target.verbatim }); }
+  try { child = spawn(target.command, target.args, { stdio: mask ? ["inherit", "pipe", "pipe"] : "inherit", env: core.commandEnv(env.values, dropped), windowsVerbatimArguments: target.verbatim }); }
   catch (error) { console.error(`${BRAND.bin}: could not start ${command} (${(error as NodeJS.ErrnoException).code ?? "error"})`); process.exitCode = 126; return; }
   if (mask) {
     child.stdout?.pipe(createRedactStream(redactor)).pipe(process.stdout);
@@ -1074,7 +1074,29 @@ async function localDoctor(reason: string): Promise<void> {
   if (l.status === "locked" || l.status === "error") process.exitCode = 3;
 }
 
+// A value this short is stored and injected, but never masked (it would match ordinary text).
+function shortNote(secret: string): void {
+  if (secret.length < MIN_REDACT_LENGTH) console.error(`warning: this value is shorter than ${MIN_REDACT_LENGTH} characters, so it is never masked: a command that prints it shows it as it is`);
+}
+
+// See core.NODE_DEBUG_KEPT: this process, started with NODE_DEBUG, runs the same command in one
+// without it and ends as that one does.
+function restartWithoutNodeDebug(): Promise<number> {
+  // Node.js prints the environment of this start as well: nothing of that goes out.
+  const write = process.stderr.write;
+  process.stderr.write = (() => true) as typeof write;
+  let child: ReturnType<typeof spawn>;
+  try { child = spawn(...core.selfCommand(process.argv.slice(2)), { stdio: "inherit", env: core.withoutNodeDebug() }); }
+  finally { process.stderr.write = write; }
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.on(signal, () => { child.kill(signal); });
+  return new Promise((done) => {
+    child.on("error", () => done(1));
+    child.on("exit", (code, signal) => done(code ?? 128 + (signal ? constants.signals[signal] ?? 0 : 1)));
+  });
+}
+
 async function main(): Promise<void> {
+  if (process.env.NODE_DEBUG) { process.exit(await restartWithoutNodeDebug()); }
   // `keyshroud doctor | head -1`: a closed pipe ends the output, not with a stack trace.
   process.stdout.on("error", (error: NodeJS.ErrnoException) => { if (error.code === "EPIPE") process.exit(); throw error; });
   const args = process.argv.slice(2); const command = args.shift();
@@ -1090,7 +1112,8 @@ async function main(): Promise<void> {
   if (core.STANDALONE && command === "_timer" && Object.hasOwn(core.LOCK_TIMERS, args[0] ?? "")) {
     new Function("require", core.LOCK_TIMERS[args[0] as keyof typeof core.LOCK_TIMERS])(process.getBuiltinModule); return;
   }
-  if (!command || command === "--help" || command === "-h" || command === "help") { console.log(usage); return; }
+  // `add --help` as well: asked first, before anything of the command itself (`run -- cmd --help` is the command's).
+  if (!command || command === "--help" || command === "-h" || command === "help" || (!command.startsWith("_") && (args[0] === "--help" || args[0] === "-h"))) { console.log(usage); return; }
   if (command === "--version" || command === "-v") {
     console.log(await core.ownVersion()); return;
   }
@@ -1229,6 +1252,7 @@ async function main(): Promise<void> {
       const verified = (await core.resolveShellValue(reference)) !== null;
       await core.refreshRedactIndex();
       console.log(`created item=${itemName} env=${envName} targets=${targets.map(core.shownPath).join(",")} verified=${verified ? "yes" : "no"}`);
+      shortNote(secret);
       await scopeNote(envName);
       if (conflict) { console.error("Item created, but one or more auth targets already contained the environment name."); process.exitCode = 5; }
       return;
@@ -1249,7 +1273,7 @@ async function main(): Promise<void> {
       await inTerminalWindow([command, ...args]);
       await core.openBackend(backend, { prompt: true }); const secret = await readSecret(args, "Paste replacement secret: ", itemName);
       await core.rotateSecretItem({ itemName, secret, backend }); await core.audit("rotate", [itemName], "cli"); await core.refreshRedactIndex();
-      console.log(`rotated item=${itemName}`); return;
+      console.log(`rotated item=${itemName}`); shortNote(secret); return;
     }
     if (command === "wire") {
       requireKnownFlags(args, ["--env", "--item", "--target"], ["--force"]);

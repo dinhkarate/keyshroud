@@ -26,7 +26,8 @@ moves a vault between key types (a new key and vault id each time); run `rekey -
 moving to another Mac.
 
 Nothing can recover a lost key or a forgotten passphrase, and the vault belongs to one machine:
-`vault.json` copied elsewhere does not open without its key, which stays in this machine's key store.
+`vault.json` copied elsewhere does not open without its key, which stays in this machine's key store
+(a passphrase vault's key is its passphrase, so its copy opens wherever the passphrase is typed).
 
 ## Backup and restore
 

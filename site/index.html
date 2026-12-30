@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>keyshroud — Hide API keys from Claude Code, Codex &amp; Cursor</title>
 <meta name="description" content="Let AI coding agents use your API keys without ever seeing them. A local encrypted vault, Vaultwarden or your team's secret manager; masked output. MIT.">
-<meta property="og:title" content="keyshroud">
+<meta property="og:title" content="keyshroud: let AI coding agents use your API keys without seeing them">
+<meta property="og:type" content="website">
 <meta property="og:description" content="Your agents use the keys. They never see them.">
 <meta property="og:url" content="https://keyshroud.dev">
 <meta property="og:image" content="https://keyshroud.dev/og.png">
@@ -23,7 +24,7 @@
   "url": "https://keyshroud.dev/",
   "applicationCategory": "DeveloperApplication",
   "operatingSystem": "macOS, Linux, Windows",
-  "softwareVersion": "0.17.0",
+  "softwareVersion": "0.17.1",
   "license": "https://opensource.org/licenses/MIT",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "downloadUrl": "https://www.npmjs.com/package/keyshroud",
@@ -738,7 +739,7 @@ curl: (22) error: 401</div>
           <li>Secrets at rest: the local vault is AES-256-GCM, its key in the OS keychain</li>
           <li>Secrets pasted into chat while being stored (keyshroud uses a masked prompt instead)</li>
           <li>Plaintext in agent config and <code>auth.json</code> (only references are stored)</li>
-          <li>Secret values accidentally committed to your repo (caught by <code>keyshroud scan</code>)</li>
+          <li>Vault values left in your working tree (found when you run <code>keyshroud scan</code> before you commit)</li>
         </ul>
       </div>
       <div class="card">

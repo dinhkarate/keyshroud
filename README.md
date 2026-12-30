@@ -176,8 +176,9 @@ They work side by side: a reference names its vault (`keyshroud://â€¦`, `bw://â€
 | Windows | DPAPI, bound to your Windows account | none |
 | Docker, servers, SSH, Linux without systemd | derived from a passphrase (scrypt) | `keyshroud unlock`; a session lasts 30 minutes |
 
-Nothing can recover a lost key or a forgotten passphrase, and `vault.json` copied to another machine
-does not open there: use a backup. More in [docs/local-vault.md](docs/local-vault.md).
+Nothing can recover a lost key or a forgotten passphrase. `vault.json` copied to another machine
+does not open there when its key is in a keychain, the Secret Service or DPAPI (a passphrase vault
+opens anywhere with its passphrase): to move a vault, use a backup. More in [docs/local-vault.md](docs/local-vault.md).
 
 ### Backup and restore
 

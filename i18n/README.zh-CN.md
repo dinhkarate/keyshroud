@@ -67,7 +67,8 @@ keyshroud 采用另一种方式：**智能体使用名称，命令取得值，�
 **环境要求：** Node.js ≥ 18.19。别的什么都不需要。
 
 ```bash
-npm install -g keyshroud
+npm install -g keyshroud                # 或使用 Homebrew：brew install dinhkarate/tap/keyshroud
+                                        # apt、Scoop、Windows 安装程序、Nix、Arch：github.com/dinhkarate/keyshroud-packages
 
 # 1. 保存密钥：在脱敏提示符中输入，不会回显。
 #    第一个密钥会创建本地密钥库。

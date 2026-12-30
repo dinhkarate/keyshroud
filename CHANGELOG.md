@@ -3,6 +3,25 @@
 All notable changes are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.17.1] - 2026-12-30
+
+### Fixed
+- **`NODE_DEBUG` no longer makes keyshroud print secrets.** With `NODE_DEBUG=child_process` (or `*`,
+  `stream`, `net`, `https`) in its environment, Node.js printed what keyshroud's own process handled
+  to stderr, unmasked: the values `run` injects, a `bw` session or master password, the token of a
+  team vault. The CLI, its MCP server and the Claude Code guard now run without the variable and
+  hand it to the command, whose own debug lines are masked. If you ran keyshroud with `NODE_DEBUG`
+  set where an agent or a CI log could read stderr, rotate the secrets those commands used.
+- `keyshroud <command> --help` (and `-h`) prints the usage and exits 0; `add --help` was refused as an
+  unknown argument.
+- `add`, `rotate` and the MCP `secrets_request` warn when a value is shorter than 6 characters: it is
+  stored and injected, but never masked.
+- `install.md`: the Node.js install without sudo works on a clean Debian or Ubuntu (it needed `xz`),
+  and the command that copies the skill works for every way of installing (it needed npm, which an
+  apt install does not have).
+- README: a copied `vault.json` does open on another machine when it is a passphrase vault.
+- The translated READMEs list Homebrew and the packages; "How it works" shows team secret managers.
+
 ## [0.17.0] - 2026-12-26
 
 ### Added

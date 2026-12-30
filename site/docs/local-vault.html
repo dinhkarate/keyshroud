@@ -149,7 +149,8 @@ log in again once you approve a Touch ID sheet), and over SSH it tells you to ru
 moves a vault between key types (a new key and vault id each time); run <code>rekey --to passphrase</code> before
 moving to another Mac.</p>
 <p>Nothing can recover a lost key or a forgotten passphrase, and the vault belongs to one machine:
-<code>vault.json</code> copied elsewhere does not open without its key, which stays in this machine&#39;s key store.</p>
+<code>vault.json</code> copied elsewhere does not open without its key, which stays in this machine&#39;s key store
+(a passphrase vault&#39;s key is its passphrase, so its copy opens wherever the passphrase is typed).</p>
 <h2 id="backup-and-restore"><a class="anchor" href="#backup-and-restore">Backup and restore</a></h2>
 <pre data-lang="bash"><code>keyshroud backup                           # asks for a new passphrase, writes ./keyshroud-backup-&lt;date&gt;.json
 keyshroud restore keyshroud-backup-….json  # what it would add; --yes does it</code></pre>

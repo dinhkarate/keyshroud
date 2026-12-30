@@ -1381,3 +1381,55 @@ for (const unreadable of [false, true]) test(`rekey keeps the new key once the v
   assert.ok((await keyEntries(box)).includes(`keyshroud-vault-${id}`), "the key of the vault on disk is gone");
   assert.equal((await runCli(box, ["get", "A_TOKEN"])).stdout, "value-aaaa-1111");
 });
+
+test("NODE_DEBUG never makes keyshroud print a value; the command keeps the variable and its debug lines are masked", async () => {
+  const box = await blank();
+  assert.equal((await add(box, "GH_TOKEN", "GitHub token", TOKEN)).code, 0);
+  for (const debug of ["child_process", "*", "stream,net,https"]) {
+    const run = await runCli(box, ["run", "--only", "GH_TOKEN", "--", "sh", "-c", 'echo "v=$GH_TOKEN d=$NODE_DEBUG k=${KEYSHROUD_NODE_DEBUG:-none}"; echo "e=$GH_TOKEN" >&2; exit 3'], undefined, { NODE_DEBUG: debug });
+    assert.equal(run.code, 3, debug);
+    assert.ok(!run.stdout.includes(TOKEN) && !run.stderr.includes(TOKEN), `NODE_DEBUG=${debug}`);
+    assert.equal(run.stdout, `v=<redacted:GH_TOKEN> d=${debug} k=none\n`);
+    assert.match(run.stderr, /e=<redacted:GH_TOKEN>\n/);
+  }
+  // A Node.js program under `run` prints its own debug lines, with the value in them: masked.
+  const child = await runCli(box, ["run", "--only", "GH_TOKEN", "--", process.execPath, "-e", "require('node:child_process').spawnSync(process.execPath, ['-e', '0'])"], undefined, { NODE_DEBUG: "child_process" });
+  assert.equal(child.code, 0, child.stderr);
+  assert.ok(!child.stderr.includes(TOKEN));
+  assert.match(child.stderr, /'GH_TOKEN=<redacted:GH_TOKEN>'/);
+  // Storing a value, and the MCP server, which starts commands too.
+  const other = "other-value-0123456789";
+  const added = await add(box, "OTHER_KEY", "Other", other, { NODE_DEBUG: "*" });
+  assert.equal(added.code, 0, added.stderr);
+  assert.ok(!added.stderr.includes(other) && !added.stdout.includes(other));
+  const mcp = spawn(LAUNCH[0], [...LAUNCH.slice(1), "mcp"], { env: { ...box.env, NODE_DEBUG: "child_process" }, cwd: box.dir });
+  let out = "", err = "";
+  mcp.stdout.on("data", (chunk) => { out += chunk; }); mcp.stderr.on("data", (chunk) => { err += chunk; });
+  mcp.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "secrets_run", arguments: { command: 'echo "m=$GH_TOKEN"', only: ["GH_TOKEN"] } } })}\n`);
+  mcp.stdin.end();
+  await new Promise((resolve) => mcp.on("close", resolve));
+  assert.match(out, /m=<redacted:GH_TOKEN>/);
+  assert.ok(!out.includes(TOKEN) && !err.includes(TOKEN));
+});
+
+test("`<command> --help` prints the usage, and a value too short to mask is stored with a warning", async () => {
+  const box = await blank();
+  for (const command of ["add", "run", "rotate", "import", "unlock"]) for (const flag of ["--help", "-h"]) {
+    const help = await runCli(box, [command, flag]);
+    assert.equal(help.code, 0, `${command} ${flag}`);
+    assert.match(help.stdout, /^Usage: keyshroud <command>/);
+  }
+  assert.equal(existsSync(vaultPath(box)), false, "asking for help creates nothing");
+  // After `--`, --help belongs to the command.
+  const own = await runCli(box, ["run", "--", "sh", "-c", 'echo "$1"', "sh", "--help"]);
+  assert.equal(own.stdout, "--help\n");
+
+  const short = await add(box, "PIN_CODE", "Pin", "abc12");
+  assert.equal(short.code, 0, short.stderr);
+  assert.match(short.stderr, /warning: this value is shorter than 6 characters, so it is never masked/);
+  const long = await add(box, "GH_TOKEN", "GitHub token", TOKEN);
+  assert.doesNotMatch(long.stderr, /never masked/);
+  const rotated = await runCli(box, ["rotate", "--item", "GitHub token", "--stdin"], "xy1");
+  assert.equal(rotated.code, 0, rotated.stderr);
+  assert.match(rotated.stderr, /never masked/);
+});

@@ -67,7 +67,8 @@ bất cứ thứ gì lệnh in ra đều được che trước khi model đọc.
 **Cần:** Node.js ≥ 18.19. Không gì khác.
 
 ```bash
-npm install -g keyshroud
+npm install -g keyshroud                # hoặc bằng Homebrew: brew install dinhkarate/tap/keyshroud
+                                        # apt, Scoop, bản cài Windows, Nix, Arch: github.com/dinhkarate/keyshroud-packages
 
 # 1. Lưu một secret: gõ vào prompt có che, không bao giờ hiện ra.
 #    Cái đầu tiên tạo vault cục bộ.

@@ -39,6 +39,9 @@ the file off the machines agents work on.
 
 - secret values never appear in argv, logs, keyshroud's own diagnostics, MCP results, hook
   output, or `audit.jsonl`; an error from `bw` is shown without anything keyshroud gave it;
+- `NODE_DEBUG` does not make the CLI, its MCP server or the guard print what they handle: they
+  run without it and hand it to the command, whose own debug lines are masked (the pi/omp
+  extension runs inside pi, so `NODE_DEBUG` set for pi itself is pi's to print);
 - new secrets are read from a masked prompt, `--stdin`, or a native dialog, never flags;
 - the dialog an agent can open says it was requested by a program and from where, shows the
   command to run in a terminal instead, warns against the

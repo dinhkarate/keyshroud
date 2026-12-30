@@ -68,7 +68,8 @@ keyshroud は別の方法をとります：**エージェントは名前で作�
 **必要なもの：** Node.js ≥ 18.19。それ以外は何もいりません。
 
 ```bash
-npm install -g keyshroud
+npm install -g keyshroud                # Homebrew の場合: brew install dinhkarate/tap/keyshroud
+                                        # apt、Scoop、Windows インストーラー、Nix、Arch: github.com/dinhkarate/keyshroud-packages
 
 # 1. シークレットを保存する：マスクされたプロンプトに入力しても、画面には表示されない。
 #    最初の 1 件でローカル vault が作成される。

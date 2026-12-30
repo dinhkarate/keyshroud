@@ -181,7 +181,11 @@ function guard(indexFile: string, shell: string, args: string[]): void {
     clearTimeout(late);
     ready.destroy();
     // Programs the command starts get the real shell, not the launcher Claude Code named.
-    child = spawn(shell, args, { stdio: ["inherit", write[0], write[names.length - 1]], env: { ...process.env, SHELL: shell } });
+    // NODE_DEBUG as Claude Code had it (see below): what the command prints for it is masked.
+    const env: NodeJS.ProcessEnv = { ...process.env, SHELL: shell };
+    if (env[NODE_DEBUG_KEPT]) env.NODE_DEBUG = env[NODE_DEBUG_KEPT];
+    delete env[NODE_DEBUG_KEPT];
+    child = spawn(shell, args, { stdio: ["inherit", write[0], write[names.length - 1]], env });
     for (const fd of write) closeSync(fd);
     const running = child;
     for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.on(signal, () => running.kill(signal));
@@ -194,7 +198,24 @@ function guard(indexFile: string, shell: string, args: string[]): void {
   });
 }
 
+// With NODE_DEBUG, Node.js prints what this process and its pump read (the command's output, before
+// it is masked) to stderr: the guard runs again without it, and gives it back to the shell only.
+const NODE_DEBUG_KEPT = `${BRAND.envPrefix}_NODE_DEBUG`;
+function withoutNodeDebug(): void {
+  const env: NodeJS.ProcessEnv = { ...process.env, [NODE_DEBUG_KEPT]: process.env.NODE_DEBUG };
+  delete env.NODE_DEBUG;
+  const write = process.stderr.write;
+  process.stderr.write = (() => true) as typeof write;
+  let again: ChildProcess;
+  try { again = spawn(process.execPath, [...process.execArgv, fileURLToPath(import.meta.url), ...process.argv.slice(2)], { stdio: "inherit", env }); }
+  finally { process.stderr.write = write; }
+  for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const) process.on(signal, () => { again.kill(signal); });
+  again.on("error", () => process.exit(126));
+  again.on("exit", (code, signal) => process.exit(code ?? 128 + (signal ? os.signals[signal] ?? 0 : 1)));
+}
+
 const [first, second, ...rest] = process.argv.slice(2);
-if (first === "--pump" && second) pump(second, Number(rest[0]) === 2 ? 2 : 1);
+if (process.env.NODE_DEBUG) withoutNodeDebug();
+else if (first === "--pump" && second) pump(second, Number(rest[0]) === 2 ? 2 : 1);
 else if (first && second) guard(first, second, rest);
 else { process.stderr.write(`${BRAND.bin} guard: started by the launcher that \`${BRAND.bin} claude-guard\` writes\n`); process.exit(2); }

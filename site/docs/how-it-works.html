@@ -104,12 +104,13 @@
               │      │                                                                │
               │      ▼                                                                │
  Vaultwarden ◄┼─bw─ keyshroud ─ resolves keyshroud:// and bw:// refs ─► command's env │
- (optional)   │      ▲                                                   │            │
+ team vault  ◄┼──── (read-only)                                          │            │
               │      └──── redactor ◄──── stdout / stderr ◄──────────────┘            │
               │                │ &lt;redacted:NAME&gt;                                      │
               └────────────────┼──────────────────────────────────────────────────────┘
                                ▼
                   agent transcript / LLM provider</code></pre>
+<p>Vaultwarden and a team vault are optional: by default only <code>vault.json</code> is involved.</p>
 <ol>
 <li><strong>Wiring.</strong> A secret is wired by <em>name</em>: <code>GH_TOKEN → keyshroud://GitHub token</code> (or
 <code>bw://GitHub CLI token</code>). Wiring lives in <code>~/.config/keyshroud/env.json</code> and in project <code>.env.refs</code>
@@ -127,7 +128,10 @@ ends after 30 minutes. Vaultwarden: keyshroud asks for the master password (or r
 stored in the OS keychain); the session token is cached in <code>~/.config/keyshroud/session</code>
 (<code>0600</code>) and locked again after 30 minutes.</li>
 <li><strong>Resolve.</strong> <code>keyshroud://</code> references are read from the vault file; <code>bw://</code> references resolve
-from one <code>bw list items</code> snapshot held in memory for <code>KEYSHROUD_CACHE_TTL_MS</code> (default 1 h).</li>
+from one <code>bw list items</code> snapshot held in memory for <code>KEYSHROUD_CACHE_TTL_MS</code> (default 1 h).
+References to a <a href="/docs/team-secret-managers">team secret manager</a> (<code>vault://</code>, <code>infisical://</code>,
+<code>op://</code>, <code>awssecrets://</code>, <code>awsssm://</code>, <code>gcpsecrets://</code>, <code>azurekeyvault://</code>) are read from it with
+the sign-in you set up for it; keyshroud never writes to it.</li>
 <li><strong>Inject.</strong> Values go into the child process environment — never into argv
 or tool results (<code>inject</code> writes <code>0600</code> files only when you ask it to).</li>
 <li><strong>Redact.</strong> In-process (<code>run</code>, MCP, pi/omp) output passes through a redactor

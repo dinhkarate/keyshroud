@@ -50,7 +50,8 @@ npx skills add dinhkarate/keyshroud
 Codex, OpenCode and Cline read `~/.agents/skills`:
 
 ```bash
-mkdir -p ~/.agents/skills && cp -R "$(npm root -g)/keyshroud/skills/keyshroud" ~/.agents/skills/
+skill="$(dirname "$(readlink -f "$(command -v keyshroud)")")/../skills/keyshroud"
+mkdir -p ~/.agents/skills && cp -R "$skill" ~/.agents/skills/
 ```
 
 ## MCP clients without a shell

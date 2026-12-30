@@ -50,9 +50,9 @@ Vaultwarden, Bitwarden also has a [`bw` that does not](https://bitwarden.com/hel
 
 ```bash
 arch=$(uname -m | sed 's/x86_64/x64/; s/aarch64/arm64/')
-v=$(curl -fsSL https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt | grep -o "node-v[0-9.]*-linux-$arch.tar.xz" | head -1)
+v=$(curl -fsSL https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt | grep -o "node-v[0-9.]*-linux-$arch.tar.gz" | head -1)
 mkdir -p ~/.local && curl -fsSL "https://nodejs.org/dist/latest-v24.x/$v" |
-  tar -xJ -C ~/.local --strip-components=1 --wildcards "*/bin/*" "*/lib/*" "*/include/*" "*/share/*"
+  tar -xz -C ~/.local --strip-components=1 --wildcards "*/bin/*" "*/lib/*" "*/include/*" "*/share/*"
 export PATH="$HOME/.local/bin:$PATH"   # new login shells add it themselves on most distros
 node --version
 ```
@@ -109,7 +109,8 @@ Pick the line for the agent you are running in:
 The skill that comes with the CLI, for Codex, OpenCode and Cline (all three read `~/.agents/skills`):
 
 ```bash
-mkdir -p ~/.agents/skills && cp -R "$(npm root -g)/keyshroud/skills/keyshroud" ~/.agents/skills/
+skill="$(dirname "$(readlink -f "$(command -v keyshroud)")")/../skills/keyshroud"
+mkdir -p ~/.agents/skills && cp -R "$skill" ~/.agents/skills/
 ```
 
 On Windows (PowerShell):

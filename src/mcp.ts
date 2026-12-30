@@ -10,7 +10,7 @@ import { StringDecoder } from "node:string_decoder";
 import process from "node:process";
 import { BRAND } from "./brand.ts";
 import * as core from "./core.ts";
-import { createRedactor } from "./redact.ts";
+import { MIN_REDACT_LENGTH, createRedactor } from "./redact.ts";
 import { ENV_NAME_RE, isLoaderEnvName, itemNameProblem } from "./refs.ts";
 
 const SUPPORTED_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -111,7 +111,7 @@ async function runTool(args: Json): Promise<Json> {
   try {
     child = spawn(windows ? process.env.ComSpec ?? join(core.SYSTEM32, "cmd.exe") : "/bin/sh", windows ? ["/d", "/s", "/c", `"${args.command}"`] : ["-c", args.command], {
       cwd,
-      env: core.childEnv(env.values, dropped),
+      env: core.commandEnv(env.values, dropped),
       stdio: ["ignore", "pipe", "pipe"],
       detached: !windows,
       windowsVerbatimArguments: windows,
@@ -212,7 +212,7 @@ async function callTool(name: string, args: Json): Promise<Json> {
         await core.refreshRedactIndex();
         if (conflicts.length) return text(`created item=${itemName}, but ${envName} is already wired to another secret in ${conflicts.join(", ")} and was left unchanged. Ask the user before running \`${BRAND.bin} wire --env ${envName} --item ${core.shownQuote(itemName)} --force\`.`, true);
         const verified = (await core.resolveShellValue(reference)) !== null;
-        return text(`${created ? `${created}\n` : ""}The user entered the value in a ${BRAND.name} dialog. created item=${itemName} env=${envName} verified=${verified ? "yes" : "no"}. Use secrets_run with $${envName}.`);
+        return text(`${created ? `${created}\n` : ""}The user entered the value in a ${BRAND.name} dialog. created item=${itemName} env=${envName} verified=${verified ? "yes" : "no"}. Use secrets_run with $${envName}.${secret.length < MIN_REDACT_LENGTH ? ` Warning: the value is shorter than ${MIN_REDACT_LENGTH} characters, so it is never masked: tell the user, and do not print it.` : ""}`);
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
