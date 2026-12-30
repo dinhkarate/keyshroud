@@ -109,7 +109,7 @@
     "@earendil-works/pi-tui": "^1.10.0",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
-    "marked": "^18.4.2",
+    "marked": "^18.4.4",
     "resedit": "^3.1.1",
     "typebox": "^1.4.12",
     "typescript": "^7.1.2"
